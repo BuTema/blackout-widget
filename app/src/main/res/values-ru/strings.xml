@@ -160,4 +160,7 @@
     <string name="update_failed">Не удалось проверить обновления</string>
     <string name="update_found">Доступна новая версия</string>
     <string name="language_title">Язык</string>
+    <string name="parallel_card">Аварийные отключения</string>
+    <string name="parallel_title">Показывать график вместе с аварийными отключениями</string>
+    <string name="parallel_desc">Во время аварийного отключения верхняя половина ячейки красная, а нижняя показывает, есть ли свет по графику. По умолчанию выключено.</string>
 </resources>

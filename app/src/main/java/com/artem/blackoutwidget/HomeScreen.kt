@@ -367,7 +367,10 @@ private fun PlaceCard(row: PlaceRow, now: LocalDateTime, dragged: Boolean, modif
 
             val today = cache?.days?.get(now.toLocalDate())
             if (today != null) {
-                PillGraph(ScheduleLogic.slotsOf(today), ScheduleLogic.emergencySlotsOf(today), now.hour * 2 + now.minute / 30, on, urgent)
+                PillGraph(
+                    ScheduleLogic.slotsOf(today), ScheduleLogic.emergencySlotsOf(today), now.hour * 2 + now.minute / 30, on, urgent,
+                    plan = ScheduleLogic.planSlotsOf(today), parallel = Prefs.parallelEmergency(LocalContext.current),
+                )
             }
         }
     }
@@ -375,7 +378,15 @@ private fun PlaceCard(row: PlaceRow, now: LocalDateTime, dragged: Boolean, modif
 
 /** The day as 48 rounded pills of 30 minutes: orange = power on, gray = off, white = now. */
 @Composable
-private fun PillGraph(slots: BooleanArray, emergency: BooleanArray, nowSlot: Int, on: Color, urgent: Color) {
+private fun PillGraph(
+    slots: BooleanArray,
+    emergency: BooleanArray,
+    nowSlot: Int,
+    on: Color,
+    urgent: Color,
+    plan: BooleanArray,
+    parallel: Boolean,
+) {
     val off = MaterialTheme.colorScheme.outlineVariant
     val nowColor = MaterialTheme.colorScheme.onSurface
     Column(modifier = Modifier.padding(top = 4.dp)) {
@@ -388,7 +399,8 @@ private fun PillGraph(slots: BooleanArray, emergency: BooleanArray, nowSlot: Int
                     slots[i] -> on
                     else -> off
                 }
-                val share = if (emergency[i]) 0.35f else if (slots[i]) 1f else 0.65f
+                val both = parallel && emergency[i] && i != nowSlot
+                val share = if (both) 1f else if (parallel && emergency[i]) 1f else if (emergency[i]) 0.35f else if (slots[i]) 1f else 0.65f
                 Box(
                     modifier = Modifier
                         .weight(1f)
@@ -396,7 +408,13 @@ private fun PillGraph(slots: BooleanArray, emergency: BooleanArray, nowSlot: Int
                         .padding(horizontal = 0.7.dp),
                     contentAlignment = Alignment.BottomCenter,
                 ) {
-                    Box(
+                    if (both) {
+                        // Emergency next to the schedule: red upper half, the schedule's state in the lower half.
+                        Column(modifier = Modifier.fillMaxWidth().fillMaxHeight().clip(RoundedCornerShape(50))) {
+                            Box(modifier = Modifier.fillMaxWidth().weight(1f).background(urgent))
+                            Box(modifier = Modifier.fillMaxWidth().weight(1f).background(if (plan[i]) on else off))
+                        }
+                    } else Box(
                         modifier = Modifier
                             .fillMaxWidth()
                             .fillMaxHeight(share)

@@ -54,6 +54,26 @@ class EmergencyTest {
     }
 
     @Test
+    fun planSlotsShowTheScheduleUnderAnEmergency() {
+        val date = LocalDate.of(2026, 11, 11)
+        val planned = (1..24).associateWith { if (it == 11) "no" else "yes" } // planned off 10:00-11:00
+        val e = Emergency(millis(2026, 11, 11, 9, 30), millis(2026, 11, 11, 11, 30), "test")
+        val hours = ScheduleLogic.overlayEmergency(mapOf(date to planned), e).getValue(date)
+
+        val urgent = ScheduleLogic.emergencySlotsOf(hours)
+        val plan = ScheduleLogic.planSlotsOf(hours)
+        val slots = ScheduleLogic.slotsOf(hours)
+        for (i in 19..22) {
+            assertTrue("slot $i emergency", urgent[i])
+            assertFalse("slot $i off", slots[i])
+        }
+        assertTrue(plan[19]) // 09:30 on by the schedule
+        assertFalse(plan[20]) // 10:00 off by the schedule
+        assertFalse(plan[21])
+        assertTrue(plan[22]) // 11:00 on again
+    }
+
+    @Test
     fun emergencyKeepsPlannedOutagesAndSplitsPeriods() {
         val date = LocalDate.of(2026, 11, 11)
         // Planned: off 12:00-13:00 (hour 13 = "no").

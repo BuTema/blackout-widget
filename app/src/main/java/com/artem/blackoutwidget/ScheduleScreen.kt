@@ -217,7 +217,7 @@ fun ScheduleScreen(placeId: String, onBack: () -> Unit, onEdit: () -> Unit) {
                         } else {
                             val slots = ScheduleLogic.slotsOf(hours)
                             val currentSlot = if (t == 0) now.hour * 2 + now.minute / 30 else -1
-                            HourGrid(slots, ScheduleLogic.emergencySlotsOf(hours), currentSlot)
+                            HourGrid(slots, ScheduleLogic.emergencySlotsOf(hours), currentSlot, ScheduleLogic.planSlotsOf(hours), settings.parallelEmergency)
 
                             val group = (cache?.group ?: "").removePrefix("GPV")
                             if (group.isNotBlank()) {
@@ -329,7 +329,7 @@ private fun shortDate(date: LocalDate): String {
 
 /** 24 hours as two rows of 12 cells; each cell is split in halves, so half-hour outages are visible. */
 @Composable
-private fun HourGrid(slots: BooleanArray, urgent: BooleanArray, currentSlot: Int) {
+private fun HourGrid(slots: BooleanArray, urgent: BooleanArray, currentSlot: Int, plan: BooleanArray, parallel: Boolean) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         for (row in 0..1) {
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -337,8 +337,8 @@ private fun HourGrid(slots: BooleanArray, urgent: BooleanArray, currentSlot: Int
                     val hour = row * 12 + col
                     HourCell(
                         hour = hour,
-                        firstHalf = cellColor(slots[hour * 2], urgent[hour * 2]),
-                        secondHalf = cellColor(slots[hour * 2 + 1], urgent[hour * 2 + 1]),
+                        firstHalf = cellColor(slots[hour * 2], urgent[hour * 2], plan[hour * 2], parallel),
+                        secondHalf = cellColor(slots[hour * 2 + 1], urgent[hour * 2 + 1], plan[hour * 2 + 1], parallel),
                         isNow = currentSlot / 2 == hour,
                         modifier = Modifier.weight(1f),
                     )
@@ -348,13 +348,21 @@ private fun HourGrid(slots: BooleanArray, urgent: BooleanArray, currentSlot: Int
     }
 }
 
-private fun cellColor(on: Boolean, urgent: Boolean) = if (urgent) CellUrgent else if (on) CellOn else CellOff
+/** One half of a cell: its colour, and when set the colour of the upper part (an emergency over the schedule). */
+private class CellHalf(val color: Color, val top: Color? = null)
+
+private fun cellColor(on: Boolean, urgent: Boolean, plan: Boolean, parallel: Boolean): CellHalf = when {
+    urgent && parallel -> CellHalf(if (plan) CellOn else CellOff, top = CellUrgent)
+    urgent -> CellHalf(CellUrgent)
+    on -> CellHalf(CellOn)
+    else -> CellHalf(CellOff)
+}
 
 @Composable
 private fun HourCell(
     hour: Int,
-    firstHalf: Color,
-    secondHalf: Color,
+    firstHalf: CellHalf,
+    secondHalf: CellHalf,
     isNow: Boolean,
     modifier: Modifier,
 ) {
@@ -368,18 +376,17 @@ private fun HourCell(
         contentAlignment = Alignment.Center,
     ) {
         Row(modifier = Modifier.fillMaxSize()) {
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxHeight()
-                    .background(firstHalf),
-            )
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxHeight()
-                    .background(secondHalf),
-            )
+            for (half in listOf(firstHalf, secondHalf)) {
+                Column(modifier = Modifier.weight(1f).fillMaxHeight()) {
+                    val top = half.top
+                    if (top != null) {
+                        Box(modifier = Modifier.fillMaxWidth().weight(1f).background(top))
+                        Box(modifier = Modifier.fillMaxWidth().weight(1f).background(half.color))
+                    } else {
+                        Box(modifier = Modifier.fillMaxWidth().fillMaxHeight().background(half.color))
+                    }
+                }
+            }
         }
         Text(hour.toString(), color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold)
     }

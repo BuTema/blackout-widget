@@ -24,6 +24,8 @@ data class Settings(
     val atChange: Boolean = false,
     val remindOff: Boolean = true,
     val remindOn: Boolean = true,
+    /** Draw the schedule together with an emergency outage: the upper half of a cell red, the lower half the schedule. */
+    val parallelEmergency: Boolean = false,
 ) {
     fun reminderOptions(): NotifyOptions {
         val leads = HashSet<Int>()
@@ -82,7 +84,14 @@ object Prefs {
             atChange = p.getBoolean("atChange", d.atChange),
             remindOff = p.getBoolean("remindOff", d.remindOff),
             remindOn = p.getBoolean("remindOn", d.remindOn),
+            parallelEmergency = p.getBoolean("parallelEmergency", d.parallelEmergency),
         )
+    }
+
+    fun parallelEmergency(ctx: Context): Boolean = sp(ctx).getBoolean("parallelEmergency", false)
+
+    fun saveParallelEmergency(ctx: Context, on: Boolean) {
+        sp(ctx).edit().putBoolean("parallelEmergency", on).apply()
     }
 
     fun saveNotify(ctx: Context, s: Settings) {

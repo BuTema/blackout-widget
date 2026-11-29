@@ -160,4 +160,7 @@
     <string name="update_failed">Не вдалося перевірити оновлення</string>
     <string name="update_found">Доступна нова версія</string>
     <string name="language_title">Мова</string>
+    <string name="parallel_card">Аварійні відключення</string>
+    <string name="parallel_title">Показувати графік разом з аварійними відключеннями</string>
+    <string name="parallel_desc">Під час аварійного відключення верхня половина клітинки червона, а нижня показує, чи є світло за графіком. За замовчуванням вимкнено.</string>
 </resources>

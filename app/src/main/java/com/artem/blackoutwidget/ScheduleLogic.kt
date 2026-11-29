@@ -46,14 +46,15 @@ object ScheduleLogic {
      *  - "first": off for the first 30 minutes, "second": off for the last 30 minutes
      *  - everything else ("yes", "maybe", "mfirst", "msecond", missing): treated as on
      */
-    fun slotsOf(hours: Map<Int, String>): BooleanArray {
+    fun slotsOf(hours: Map<Int, String>, underEmergency: Boolean = false): BooleanArray {
         val slots = BooleanArray(SLOTS) { true }
         for (h in 1..24) {
             val i = (h - 1) * 2
             val mixed = mixedCode(hours[h])
             if (mixed != null) {
-                slots[i] = mixed[0] == 'y'
-                slots[i + 1] = mixed[1] == 'y'
+                // An emergency outage overrides the schedule, unless the schedule itself is asked for.
+                slots[i] = mixed[0] == 'y' || (underEmergency && mixed[0] == 'o')
+                slots[i + 1] = mixed[1] == 'y' || (underEmergency && mixed[1] == 'o')
                 continue
             }
             when (hours[h]) {
@@ -71,18 +72,23 @@ object ScheduleLogic {
 
     /**
      * An hour touched by an emergency outage is stored as "x" plus one letter per half hour:
-     * y = power on, n = off by the schedule, e = off by an emergency outage ("xye", "xee", ...).
+     * y = power on, n = off by the schedule, e = emergency outage over a slot that is off by the schedule
+     * (or, in data saved earlier, over a slot of unknown state), o = emergency outage over a slot that is on by
+     * the schedule ("xye", "xoe", ...).
      */
     private fun mixedCode(status: String?): String? =
         if (status != null && status.length == 3 && status[0] == 'x') status.substring(1) else null
+
+    /** The schedule alone, as if there were no emergency outage: true = power on by the schedule. */
+    fun planSlotsOf(hours: Map<Int, String>): BooleanArray = slotsOf(hours, underEmergency = true)
 
     /** The half-hour slots (true) that are off because of an emergency outage. */
     fun emergencySlotsOf(hours: Map<Int, String>): BooleanArray {
         val slots = BooleanArray(SLOTS)
         for (h in 1..24) {
             val mixed = mixedCode(hours[h]) ?: continue
-            slots[(h - 1) * 2] = mixed[0] == 'e'
-            slots[(h - 1) * 2 + 1] = mixed[1] == 'e'
+            slots[(h - 1) * 2] = mixed[0] == 'e' || mixed[0] == 'o'
+            slots[(h - 1) * 2 + 1] = mixed[1] == 'e' || mixed[1] == 'o'
         }
         return slots
     }
@@ -99,7 +105,7 @@ object ScheduleLogic {
                 val s = start.plusMinutes(i * 30L)
                 return s < to && s.plusMinutes(30) > from
             }
-            fun letter(i: Int) = if (covered(i)) 'e' else if (planned[i]) 'y' else 'n'
+            fun letter(i: Int) = if (covered(i)) (if (planned[i]) 'o' else 'e') else if (planned[i]) 'y' else 'n'
             val changed = HashMap(hours)
             for (h in 1..24) {
                 val i = (h - 1) * 2

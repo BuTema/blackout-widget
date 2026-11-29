@@ -75,6 +75,9 @@ private class DayView(
     val currentIndex: Int,
     /** Slots that are off because of an emergency outage. */
     val emergency: BooleanArray,
+    /** The schedule alone (true = on), and whether an emergency pill shows it in its lower half. */
+    val plan: BooleanArray,
+    val parallel: Boolean,
 )
 
 /** Everything the widget draws, already resolved to strings, so drawing is trivial. */
@@ -228,7 +231,7 @@ class ScheduleWidget : GlanceAppWidget() {
             for ((offset, label) in listOf(0 to R.string.tab_today, 1 to R.string.tab_tomorrow)) {
                 val hours = cache.days[today.plusDays(offset.toLong())] ?: continue
                 val nowSlot = if (offset == 0) now.hour * 2 + now.minute / 30 else null
-                days.add(dayView(context.getString(label), hours, nowSlot))
+                days.add(dayView(context.getString(label), hours, nowSlot, settings.parallelEmergency))
             }
         }
 
@@ -276,7 +279,7 @@ class ScheduleWidget : GlanceAppWidget() {
 
     private fun slotTime(slot: Int): String = String.format(Locale.ROOT, "%02d:%02d", (slot / 2) % 24, slot % 2 * 30)
 
-    private fun dayView(label: String, hours: Map<Int, String>, nowSlot: Int?): DayView {
+    private fun dayView(label: String, hours: Map<Int, String>, nowSlot: Int?, parallel: Boolean): DayView {
         val slots = ScheduleLogic.slotsOf(hours)
         val urgent = ScheduleLogic.emergencySlotsOf(hours)
         // 0 = off by the schedule, 1 = on, 2 = off by an emergency outage; a period is a run of one kind.
@@ -291,7 +294,7 @@ class ScheduleWidget : GlanceAppWidget() {
             if (nowSlot != null && nowSlot >= start && nowSlot < end) currentIndex = lines.lastIndex
             start = end
         }
-        return DayView(label, lines, slots, nowSlot, currentIndex, urgent)
+        return DayView(label, lines, slots, nowSlot, currentIndex, urgent, ScheduleLogic.planSlotsOf(hours), parallel)
     }
 }
 
@@ -784,13 +787,24 @@ private fun PillRow(day: DayView, height: Float, c: Colors, modifier: GlanceModi
                         modifier = GlanceModifier.defaultWeight().height(height.dp).padding(horizontal = hPad.dp),
                         contentAlignment = Alignment.BottomCenter,
                     ) {
-                        Spacer(
-                            modifier = GlanceModifier
-                                .fillMaxWidth()
-                                .height((height * share).dp)
-                                .background(color)
-                                .cornerRadius(3.dp),
-                        )
+                        if (urgent && day.parallel && day.nowSlot != i) {
+                            // Emergency next to the schedule: red upper half, the schedule's state in the lower half.
+                            Column(modifier = GlanceModifier.fillMaxWidth().height(height.dp)) {
+                                Spacer(modifier = GlanceModifier.fillMaxWidth().defaultWeight().background(c.emergency).cornerRadius(3.dp))
+                                Spacer(
+                                    modifier = GlanceModifier.fillMaxWidth().defaultWeight()
+                                        .background(if (day.plan[i]) c.on else c.pillOff).cornerRadius(3.dp),
+                                )
+                            }
+                        } else {
+                            Spacer(
+                                modifier = GlanceModifier
+                                    .fillMaxWidth()
+                                    .height((height * (if (urgent && day.parallel) 1f else share)).dp)
+                                    .background(color)
+                                    .cornerRadius(3.dp),
+                            )
+                        }
                     }
                 }
             }

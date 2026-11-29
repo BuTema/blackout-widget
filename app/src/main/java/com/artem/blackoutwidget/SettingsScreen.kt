@@ -73,6 +73,7 @@ fun SettingsScreen(onBack: () -> Unit) {
     var atChange by remember { mutableStateOf(initial.atChange) }
     var remindOff by remember { mutableStateOf(initial.remindOff) }
     var remindOn by remember { mutableStateOf(initial.remindOn) }
+    var parallelEmergency by remember { mutableStateOf(initial.parallelEmergency) }
     var testMessage by remember { mutableStateOf<String?>(null) }
     // Bumped when the permission dialog closes, so the "blocked" notice is re-evaluated.
     var permissionTick by remember { mutableIntStateOf(0) }
@@ -89,6 +90,7 @@ fun SettingsScreen(onBack: () -> Unit) {
         atChange = atChange,
         remindOff = remindOff,
         remindOn = remindOn,
+        parallelEmergency = parallelEmergency,
     )
 
     fun repaint() {
@@ -148,6 +150,20 @@ fun SettingsScreen(onBack: () -> Unit) {
                     },
                 )
             }
+        }
+
+        // ---- Emergency outages next to the schedule ----
+        SectionCard(stringResource(R.string.parallel_card)) {
+            SwitchRow(stringResource(R.string.parallel_title), parallelEmergency) {
+                parallelEmergency = it
+                Prefs.saveParallelEmergency(ctx, it)
+                repaint()
+            }
+            Text(
+                stringResource(R.string.parallel_desc),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
 
         // ---- Notifications ----

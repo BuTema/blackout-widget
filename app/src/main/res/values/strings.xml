@@ -164,4 +164,7 @@
     <string name="lang_ru" translatable="false">Русский</string>
     <string name="lang_en" translatable="false">English</string>
     <string name="language_choose" translatable="false">Мова · Язык · Language</string>
+    <string name="parallel_card">Emergency outages</string>
+    <string name="parallel_title">Show the schedule together with emergency outages</string>
+    <string name="parallel_desc">During an emergency outage the upper half of a cell is red and the lower half shows whether power is on by the schedule. Off by default.</string>
 </resources>
