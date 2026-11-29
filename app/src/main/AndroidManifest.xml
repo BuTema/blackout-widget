@@ -87,6 +87,10 @@
         </receiver>
 
         <receiver
+            android:name=".GroupChangeReceiver"
+            android:exported="false" />
+
+        <receiver
             android:name=".ReminderReceiver"
             android:exported="false" />
 

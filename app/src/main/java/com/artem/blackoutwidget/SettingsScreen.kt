@@ -407,9 +407,15 @@ internal fun RadioRow(title: String, description: String, selected: Boolean, onS
 /** The twelve queues in rows of four. */
 @Composable
 internal fun GroupPicker(selected: String, onSelect: (String) -> Unit) {
+    val ctx = LocalContext.current
+    // The queues DTEK has now (they change from time to time); the usual twelve until a schedule is downloaded.
+    val groups = remember(selected) {
+        (Prefs.knownGroups(ctx).ifEmpty { ALL_GROUPS } + listOfNotNull(GroupUtil.normalizeGroup(selected)))
+            .distinct().sortedWith(GroupUtil.ORDER)
+    }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(stringResource(R.string.pick_group), style = MaterialTheme.typography.titleSmall)
-        ALL_GROUPS.chunked(4).forEach { rowGroups ->
+        groups.chunked(4).forEach { rowGroups ->
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                 rowGroups.forEach { id ->
                     FilterChip(

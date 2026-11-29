@@ -5,6 +5,8 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import java.time.LocalDate
@@ -14,6 +16,7 @@ import java.time.format.DateTimeFormatter
 object Notifier {
     private const val CH_CHANGES = "schedule_changes"
     private const val CH_REMINDERS = "reminders"
+    private const val GROUP_ID = 7_000
 
     /** False when the user has not granted (Android 13+) or has turned off notifications for the app. */
     fun canPost(ctx: Context): Boolean = NotificationManagerCompat.from(ctx).areNotificationsEnabled()
@@ -55,6 +58,45 @@ object Notifier {
             post(ctx, CH_CHANGES, kind * 1000 + e.date.dayOfYear, title, text, place)
         }
     }
+
+    private fun placeName(ctx: Context, place: Place) = place.name.ifBlank { ctx.getString(R.string.default_home_name) }
+
+    /**
+     * DTEK's queue for a place changed. [offer] = the old queue is gone: with a [to] queue the notification offers
+     * to switch (one tap), without one it asks to pick a queue; otherwise the switch already happened.
+     */
+    fun groupChanged(ctx: Context, place: Place, from: String, to: String?, offer: Boolean) {
+        val old = from.removePrefix("GPV")
+        val new = to?.removePrefix("GPV")
+        if (!Prefs.firstTimeGroupNote(ctx, place.id, "$from>$to")) return
+        val name = placeName(ctx, place)
+        val text = when {
+            !offer -> ctx.getString(R.string.notif_group_done, name, old, new)
+            new != null -> ctx.getString(R.string.notif_group_offer, name, old, new)
+            else -> ctx.getString(R.string.notif_group_gone, name, old)
+        }
+        post(ctx, CH_CHANGES, GROUP_ID, ctx.getString(R.string.notif_group_title), text, place) { builder ->
+            if (offer && to != null) {
+                val apply = Intent(ctx, GroupChangeReceiver::class.java)
+                    .putExtra(GroupChangeReceiver.EXTRA_PLACE, place.id)
+                    .putExtra(GroupChangeReceiver.EXTRA_GROUP, to)
+                    .setData(Uri.parse("blackout://group/${place.id}/$to"))
+                builder.addAction(
+                    0,
+                    ctx.getString(R.string.notif_group_action, new),
+                    PendingIntent.getBroadcast(ctx, 100 + slotOf(ctx, place), apply, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT),
+                )
+            }
+        }
+    }
+
+    fun cancelGroupChange(ctx: Context, placeId: String) {
+        val place = Prefs.place(ctx, placeId) ?: return
+        NotificationManagerCompat.from(ctx).cancel(GROUP_ID + slotOf(ctx, place) * 1_000_000)
+    }
+
+    private fun slotOf(ctx: Context, place: Place): Int =
+        Prefs.places(ctx).indexOfFirst { it.id == place.id }.coerceAtLeast(0) % 20
 
     /** One reminder: "power goes off at 18:00 (in 15 min)" or, at the moment itself, "power is off". */
     fun reminder(ctx: Context, place: Place, r: Reminder) {
@@ -116,7 +158,10 @@ object Notifier {
      * each other.
      */
     @SuppressLint("MissingPermission")
-    private fun post(ctx: Context, channel: String, id: Int, title: String, text: String, place: Place? = null): Boolean {
+    private fun post(
+        ctx: Context, channel: String, id: Int, title: String, text: String, place: Place? = null,
+        customize: (NotificationCompat.Builder) -> Unit = {},
+    ): Boolean {
         if (!canPost(ctx)) return false
         ensureChannels(ctx)
         val places = Prefs.places(ctx)
@@ -140,6 +185,7 @@ object Notifier {
         if (place != null && places.size > 1) {
             builder.setSubText(place.name.ifBlank { ctx.getString(R.string.default_home_name) })
         }
+        customize(builder)
         NotificationManagerCompat.from(ctx).notify(id + slot * 1_000_000, builder.build())
         return true
     }

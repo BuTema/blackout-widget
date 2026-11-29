@@ -165,4 +165,9 @@
     <string name="parallel_desc">Во время аварийного отключения верхняя половина ячейки красная, а нижняя показывает, есть ли свет по графику. По умолчанию выключено.</string>
     <string name="whats_new_title">Что нового</string>
     <string name="whats_new_ok">Понятно</string>
+    <string name="notif_group_title">Изменилась очередь</string>
+    <string name="notif_group_offer">%1$s: ДТЭК теперь указывает очередь %3$s вместо %2$s. Изменить?</string>
+    <string name="notif_group_done">%1$s: очередь %3$s вместо %2$s, график переключён.</string>
+    <string name="notif_group_gone">%1$s: очереди %2$s больше нет в графике ДТЭК. Откройте приложение и выберите новую.</string>
+    <string name="notif_group_action">Изменить на %1$s</string>
 </resources>

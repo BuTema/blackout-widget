@@ -173,6 +173,30 @@ object Prefs {
         if (current.detectedGroup != group) savePlace(ctx, current.copy(detectedGroup = group))
     }
 
+    /** Switches the queue in use for a place: the hand-picked one, or the one found from the address. */
+    @Synchronized
+    fun applyGroup(ctx: Context, id: String, group: String) {
+        val current = place(ctx, id) ?: return
+        savePlace(ctx, if (current.byGroup) current.copy(manualGroup = group) else current.copy(detectedGroup = group))
+        sp(ctx).edit().remove("groupNote_$id").apply()
+    }
+
+    /** The queues DTEK's schedule had at the last download, for the queue picker. */
+    fun knownGroups(ctx: Context): List<String> =
+        (sp(ctx).getString("knownGroups", "") ?: "").split(',').filter { GroupUtil.normalizeGroup(it) != null }
+
+    fun saveKnownGroups(ctx: Context, groups: List<String>) {
+        if (groups.isNotEmpty()) sp(ctx).edit().putString("knownGroups", groups.joinToString(",")).apply()
+    }
+
+    /** True the first time a given queue change of a place is reported, so it is not notified on every refresh. */
+    fun firstTimeGroupNote(ctx: Context, id: String, note: String): Boolean {
+        val p = sp(ctx)
+        if (p.getString("groupNote_$id", null) == note) return false
+        p.edit().putString("groupNote_$id", note).apply()
+        return true
+    }
+
     private fun legacyPlace(ctx: Context): Place? {
         val p = sp(ctx)
         val d = Place(id = MAIN)

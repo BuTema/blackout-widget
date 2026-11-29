@@ -51,8 +51,10 @@ object Refresher {
         // house lookups of the places found by address are made from the same page.
         for ((region, inRegion) in ready.groupBy { it.region }) {
             try {
-                val lookups = inRegion.map { if (it.usesAddress) it.city to it.street else "" to "" }
+                // A queue picked by hand is still checked against the address (when there is one), to notice a renumbering.
+                val lookups = inRegion.map { if (it.hasAddress) it.city to it.street else "" to "" }
                 val raw = DtekClient(ctx).fetch(region, lookups)
+                Prefs.saveKnownGroups(ctx, FactParser.groupIds(raw.fact))
                 for ((index, place) in inRegion.withIndex()) {
                     val previous = Prefs.loadCache(ctx, place.id)
                     try {
@@ -79,9 +81,13 @@ object Refresher {
     private fun buildCache(ctx: Context, place: Place, raw: DtekClient.Raw, home: String?, now: Long): Cache {
         // Exactly one source is in use, chosen in settings: the queue picked by hand, or the address.
         var group = if (place.byGroup) GroupUtil.normalizeGroup(place.manualGroup) else null
-        if (group == null && place.usesAddress && home != null) {
-            group = FactParser.groupForHouse(home, place.house)
-            if (group != null) Prefs.saveDetectedGroup(ctx, place.id, group)
+        // The queue DTEK names for the address today (also for a hand-picked queue, to spot a renumbering).
+        val live = if (place.hasAddress && home != null) FactParser.groupForHouse(home, place.house) else null
+        if (group == null && place.usesAddress && live != null) {
+            group = live
+            val before = place.detectedGroup
+            Prefs.saveDetectedGroup(ctx, place.id, live)
+            if (before.isNotBlank() && before != live) Notifier.groupChanged(ctx, place, before, live, offer = false)
         }
         // Never fall back to an old detected group when the user picked a queue by hand.
         if (group == null && !place.byGroup) group = place.detectedGroup.ifBlank { null }
@@ -108,6 +114,12 @@ object Refresher {
 
         val planned = FactParser.parseGroupDays(raw.fact, group)
         if (planned.isEmpty()) {
+            // The queue is not in DTEK's schedule any more (the queues were renumbered): offer the address's new one.
+            val available = FactParser.groupIds(raw.fact)
+            if (available.isNotEmpty() && group !in available) {
+                val replacement = live?.takeIf { it != group && it in available }
+                Notifier.groupChanged(ctx, place, group, replacement, offer = true)
+            }
             throw DtekException(ctx.getString(R.string.err_no_days, group))
         }
         // An emergency outage at the address (only known for places found by address) overrides the schedule.

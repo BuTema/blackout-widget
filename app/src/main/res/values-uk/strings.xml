@@ -165,4 +165,9 @@
     <string name="parallel_desc">Під час аварійного відключення верхня половина клітинки червона, а нижня показує, чи є світло за графіком. За замовчуванням вимкнено.</string>
     <string name="whats_new_title">Що нового</string>
     <string name="whats_new_ok">Зрозуміло</string>
+    <string name="notif_group_title">Змінилась черга</string>
+    <string name="notif_group_offer">%1$s: ДТЕК тепер вказує чергу %3$s замість %2$s. Змінити?</string>
+    <string name="notif_group_done">%1$s: черга %3$s замість %2$s, графік переключено.</string>
+    <string name="notif_group_gone">%1$s: черги %2$s більше немає в графіку ДТЕК. Відкрийте застосунок і оберіть нову.</string>
+    <string name="notif_group_action">Змінити на %1$s</string>
 </resources>

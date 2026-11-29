@@ -5,13 +5,17 @@ import java.time.Instant
 import java.time.LocalDate
 
 object GroupUtil {
-    private val PATTERN = Regex("^(?:GPV)?(\\d)\\.(\\d)$", RegexOption.IGNORE_CASE)
+    private val PATTERN = Regex("^(?:GPV)?(\\d{1,2})\\.(\\d{1,2})$", RegexOption.IGNORE_CASE)
 
     /** "6.2", "gpv6.2" and "GPV6.2" all become "GPV6.2"; anything else becomes null. */
     fun normalizeGroup(raw: String): String? {
         val m = PATTERN.matchEntire(raw.trim()) ?: return null
         return "GPV" + m.groupValues[1] + "." + m.groupValues[2]
     }
+
+    /** "GPV12.1" sorts after "GPV6.2": by the numbers, not the text. */
+    val ORDER: Comparator<String> = compareBy({ it.removePrefix("GPV").substringBefore('.').toIntOrNull() ?: 0 },
+        { it.substringAfter('.').toIntOrNull() ?: 0 })
 }
 
 object FactParser {
@@ -92,6 +96,17 @@ object FactParser {
             out[date] = statuses
         }
         return out
+    }
+
+    /** The queues the schedule has data for, e.g. [GPV1.1, ..., GPV12.1]. */
+    fun groupIds(factJson: String): List<String> {
+        val data = JSONObject(factJson).optJSONObject("data") ?: return emptyList()
+        val ids = LinkedHashSet<String>()
+        for (day in data.keys()) {
+            val groups = data.optJSONObject(day) ?: continue
+            for (id in groups.keys()) if (GROUP_ID.matches(id)) ids.add(id)
+        }
+        return ids.sortedWith(GroupUtil.ORDER)
     }
 
     fun updateStamp(factJson: String): String = JSONObject(factJson).optString("update", "")

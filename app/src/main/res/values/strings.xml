@@ -169,4 +169,9 @@
     <string name="parallel_desc">During an emergency outage the upper half of a cell is red and the lower half shows whether power is on by the schedule. Off by default.</string>
     <string name="whats_new_title">What\'s new</string>
     <string name="whats_new_ok">OK</string>
+    <string name="notif_group_title">Queue changed</string>
+    <string name="notif_group_offer">%1$s: DTEK now lists queue %3$s instead of %2$s. Switch to it?</string>
+    <string name="notif_group_done">%1$s: queue %3$s replaced %2$s, the schedule was switched.</string>
+    <string name="notif_group_gone">%1$s: queue %2$s is no longer in DTEK\'s schedule. Open the app and pick a new one.</string>
+    <string name="notif_group_action">Switch to %1$s</string>
 </resources>

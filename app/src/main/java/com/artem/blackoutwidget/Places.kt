@@ -55,6 +55,9 @@ data class Place(
     val usesAddress: Boolean
         get() = !byGroup && street.isNotBlank() && house.isNotBlank()
 
+    /** A street and house are filled in, whichever source is in use. */
+    val hasAddress: Boolean get() = street.isNotBlank() && house.isNotBlank()
+
     /** Enough is known to fetch a schedule. */
     val configured: Boolean
         get() = if (byGroup) {

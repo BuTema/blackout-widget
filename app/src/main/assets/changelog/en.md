@@ -1,4 +1,7 @@
 ## next
+- Queues with two digits (like 12.1) are supported, and a notification with a "Switch to ..." button comes when DTEK changes the queue of an address.
+- If the old queue is no longer in the schedule, the app offers the new one.
+## 1.0.45
 - New switch in Settings: show the schedule together with emergency outages (upper half red, lower half by the schedule). Off by default.
 - A list of changes for each version: in the update card (before updating), on the first launch after an update and in Settings.
 ## 1.0.43

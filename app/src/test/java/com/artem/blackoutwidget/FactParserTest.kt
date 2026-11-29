@@ -47,10 +47,19 @@ class FactParserTest {
     }
 
     @Test
+    fun listsTheQueuesOfTheSchedule() {
+        val fact = """{"data":{"1":{"GPV6.2":{"1":"yes"},"GPV12.1":{"1":"no"},"GPV1.1":{"1":"yes"}},"2":{"GPV1.1":{}}},"update":"x"}"""
+        assertEquals(listOf("GPV1.1", "GPV6.2", "GPV12.1"), FactParser.groupIds(fact))
+    }
+
+    @Test
     fun normalizesGroupNames() {
         assertEquals("GPV6.2", GroupUtil.normalizeGroup("6.2"))
         assertEquals("GPV6.2", GroupUtil.normalizeGroup(" gpv6.2 "))
         assertEquals("GPV1.1", GroupUtil.normalizeGroup("GPV1.1"))
+        assertEquals("GPV12.1", GroupUtil.normalizeGroup("12.1"))
+        assertEquals("GPV12.1", GroupUtil.normalizeGroup("gpv12.1"))
+        assertNull(GroupUtil.normalizeGroup("123.1"))
         assertNull(GroupUtil.normalizeGroup(""))
         assertNull(GroupUtil.normalizeGroup("62"))
         assertNull(GroupUtil.normalizeGroup("abc"))
