@@ -300,6 +300,14 @@ fun SettingsScreen(onBack: () -> Unit) {
         // ---- About: version and the update check ----
         SectionCard(stringResource(R.string.settings_about_card)) {
             Text(stringResource(R.string.version_label, BuildConfig.VERSION_NAME + " (" + BuildConfig.COMMIT + ")"))
+            var showChanges by remember { mutableStateOf(false) }
+            OutlinedButton(modifier = Modifier.fillMaxWidth(), onClick = { showChanges = true }) {
+                Text(stringResource(R.string.whats_new_title))
+            }
+            if (showChanges) {
+                val changes = remember { Changelog.recent(ctx) }
+                WhatsNewDialog(changes) { showChanges = false }
+            }
             if (AppUpdater.enabled) {
                 var checking by remember { mutableStateOf(false) }
                 var found by remember { mutableStateOf<UpdateInfo?>(null) }
@@ -329,6 +337,10 @@ fun SettingsScreen(onBack: () -> Unit) {
                 }
                 status?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
                 found?.let { update ->
+                    if (update.notes.isNotBlank()) {
+                        Text(stringResource(R.string.whats_new_title), style = MaterialTheme.typography.titleSmall)
+                        Text(update.notes, style = MaterialTheme.typography.bodyMedium)
+                    }
                     Button(modifier = Modifier.fillMaxWidth(), onClick = { AppUpdater.install(ctx, update) }) {
                         Text(stringResource(R.string.update_install))
                     }

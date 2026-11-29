@@ -32,6 +32,11 @@ The build installed from GitHub checks the **Latest build** release (at most onc
 "Update available" card on the home screen; **Update** downloads the APK and opens the installer (Android asks once
 to allow installing from this app). The Google Play build has no such card: Google Play updates it.
 
+The list of changes lives in `app/src/main/assets/changelog/{uk,ru,en}.md` (keep the three in step). New changes go
+under `## next`; CI renames that heading to `## 1.0.<run>` for the build, and the release carries the text so the update
+card shows what is new *before* updating. After a build, rename `## next` in the repository to its real version before
+adding new items. The same list is shown once on the first launch after an update and under **What's new** in Settings.
+
 ## In the app
 
 - **Home screen**: one card per place (current period, next one, the day as 48 pills). Press and hold a card to

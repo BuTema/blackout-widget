@@ -23,7 +23,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 
 /** A newer build of the app is published: [build] identifies it, [url] is where its APK is. */
-class UpdateInfo(val build: String, val url: String, val number: Int? = null)
+class UpdateInfo(val build: String, val url: String, val number: Int? = null, val notes: String = "")
 
 /** Result of an update check made on request: [info] is the newer build, [failed] means it could not be checked. */
 class UpdateResult(val info: UpdateInfo?, val failed: Boolean = false)
@@ -47,6 +47,10 @@ fun UpdateBanner(modifier: Modifier = Modifier) {
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            if (update.notes.isNotBlank()) {
+                Text(stringResource(R.string.whats_new_title), style = MaterialTheme.typography.titleSmall)
+                Text(update.notes, style = MaterialTheme.typography.bodyMedium)
+            }
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.End,

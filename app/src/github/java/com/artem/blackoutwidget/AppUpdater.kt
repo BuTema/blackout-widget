@@ -41,8 +41,8 @@ object AppUpdater {
             try {
                 val found = fetchLatest()
                 if (found != null) {
-                    p.edit().putString("build", found.build).putString("url", found.url)
-                        .putInt("number", found.number ?: 0).putLong("checked", now).apply()
+                    p.edit().putString("build", found.info.build).putString("url", found.info.url)
+                        .putInt("number", found.info.number ?: 0).putLong("checked", now).also { saveNotes(it, found) }.apply()
                 }
             } catch (e: Exception) {
                 // Offline or rate-limited: keep what was found last time and try again later.
@@ -52,7 +52,7 @@ object AppUpdater {
         val url = p.getString("url", null)
         val number = p.getInt("number", 0).takeIf { it > 0 }
         if (build == null || url == null || build == p.getString("dismissed", null)) return@withContext null
-        val info = UpdateInfo(build, url, number)
+        val info = UpdateInfo(build, url, number, storedNotes(ctx, p))
         if (isNewer(info)) info else null
     }
 
@@ -65,9 +65,10 @@ object AppUpdater {
         } catch (e: Exception) {
             null
         } ?: return@withContext UpdateResult(null, failed = true)
-        p.edit().putString("build", found.build).putString("url", found.url).putInt("number", found.number ?: 0)
-            .putLong("checked", System.currentTimeMillis()).remove("dismissed").apply()
-        UpdateResult(if (current == "dev" || !isNewer(found)) null else found)
+        p.edit().putString("build", found.info.build).putString("url", found.info.url).putInt("number", found.info.number ?: 0)
+            .putLong("checked", System.currentTimeMillis()).remove("dismissed").also { saveNotes(it, found) }.apply()
+        val withNotes = UpdateInfo(found.info.build, found.info.url, found.info.number, storedNotes(ctx, p))
+        UpdateResult(if (current == "dev" || !isNewer(withNotes)) null else withNotes)
     }
 
     /**
@@ -77,7 +78,21 @@ object AppUpdater {
     private fun isNewer(info: UpdateInfo): Boolean =
         if (info.number != null) info.number > BuildConfig.VERSION_CODE else info.build != BuildConfig.COMMIT
 
-    private fun fetchLatest(): UpdateInfo? {
+    /** The release notes carry the changelog of every language in hidden blocks: <!--CHANGELOG:uk ... -->. */
+    private val NOTES = Regex("<!--CHANGELOG:(\\w+)\\R(.*?)-->", RegexOption.DOT_MATCHES_ALL)
+
+    private fun saveNotes(editor: android.content.SharedPreferences.Editor, found: Found) {
+        for (language in L10n.SUPPORTED) editor.putString("notes_$language", found.notes[language].orEmpty())
+    }
+
+    /** A release found on GitHub with the changelog text of each language. */
+    private class Found(val info: UpdateInfo, val notes: Map<String, String>)
+
+    /** What is new since this build, in the language chosen in the app. */
+    private fun storedNotes(ctx: Context, p: android.content.SharedPreferences): String =
+        Changelog.newerThan(p.getString("notes_" + L10n.current(ctx), "").orEmpty(), BuildConfig.VERSION_CODE)
+
+    private fun fetchLatest(): Found? {
         val connection = URL(RELEASE).openConnection() as HttpURLConnection
         try {
             connection.connectTimeout = 10_000
@@ -88,10 +103,13 @@ object AppUpdater {
             val json = JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
             val build = Regex("build of ([0-9a-f]{7,40})").find(json.optString("body"))?.groupValues?.get(1) ?: return null
             val number = Regex("run (\\d+)").find(json.optString("body"))?.groupValues?.get(1)?.toIntOrNull()
+            val notes = NOTES.findAll(json.optString("body")).associate { it.groupValues[1] to it.groupValues[2] }
             val assets = json.optJSONArray("assets") ?: return null
             for (i in 0 until assets.length()) {
                 val asset = assets.getJSONObject(i)
-                if (asset.optString("name") == APK) return UpdateInfo(build.take(7), asset.getString("browser_download_url"), number)
+                if (asset.optString("name") == APK) {
+                    return Found(UpdateInfo(build.take(7), asset.getString("browser_download_url"), number), notes)
+                }
             }
             return null
         } finally {

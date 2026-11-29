@@ -163,4 +163,6 @@
     <string name="parallel_card">Аварийные отключения</string>
     <string name="parallel_title">Показывать график вместе с аварийными отключениями</string>
     <string name="parallel_desc">Во время аварийного отключения верхняя половина ячейки красная, а нижняя показывает, есть ли свет по графику. По умолчанию выключено.</string>
+    <string name="whats_new_title">Что нового</string>
+    <string name="whats_new_ok">Понятно</string>
 </resources>

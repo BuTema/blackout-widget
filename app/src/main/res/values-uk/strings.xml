@@ -163,4 +163,6 @@
     <string name="parallel_card">Аварійні відключення</string>
     <string name="parallel_title">Показувати графік разом з аварійними відключеннями</string>
     <string name="parallel_desc">Під час аварійного відключення верхня половина клітинки червона, а нижня показує, чи є світло за графіком. За замовчуванням вимкнено.</string>
+    <string name="whats_new_title">Що нового</string>
+    <string name="whats_new_ok">Зрозуміло</string>
 </resources>

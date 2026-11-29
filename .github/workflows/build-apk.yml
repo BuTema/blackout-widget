@@ -35,6 +35,10 @@ jobs:
       - name: Grant execute permission to Gradle wrapper
         run: chmod +x ./gradlew
 
+      # "## next" in the changelogs becomes this build's version (1.0.<run>), so the app can tell which changes are new.
+      - name: Stamp the changelog with this build's version
+        run: sed -i "s/^## next[[:space:]]*$/## 1.0.${GITHUB_RUN_NUMBER}/" app/src/main/assets/changelog/*.md
+
       - name: Run unit tests
         run: ./gradlew testGithubDebugUnitTest
         continue-on-error: true
@@ -88,5 +92,15 @@ jobs:
           # The Google Play variant as an APK (no self-updater, no install permission), for phones whose installer objects to the others.
           cp app/build/outputs/apk/play/release/*.apk blackout-widget-lite.apk
           gh release delete latest --cleanup-tag --yes || true
+          {
+            echo "Automatic build of ${GITHUB_SHA::7} (run ${GITHUB_RUN_NUMBER}). blackout-widget.apk is the small one; blackout-widget-debug.apk is the same app without shrinking, in case something misbehaves."
+            echo
+            echo "The changelog of every language, read by the app to show what is new before updating:"
+            for f in app/src/main/assets/changelog/*.md; do
+              echo "<!--CHANGELOG:$(basename "$f" .md)"
+              cat "$f"
+              echo "-->"
+            done
+          } > release-notes.md
           gh release create latest blackout-widget.apk blackout-widget-debug.apk blackout-widget-lite.apk --title "Latest build" --prerelease \
-            --notes "Automatic build of ${GITHUB_SHA::7} (run ${GITHUB_RUN_NUMBER}). blackout-widget.apk is the small one; blackout-widget-debug.apk is the same app without shrinking, in case something misbehaves."
+            --notes-file release-notes.md

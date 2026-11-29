@@ -112,9 +112,18 @@ private fun AppRoot(requested: String?, onRequestHandled: () -> Unit) {
     if (!L10n.isChosen(ctx)) {
         LanguageChooser { language ->
             L10n.set(ctx, language)
+            Changelog.markSeen(ctx) // a fresh install has no "what is new" to show
             ctx.findActivity()?.recreate()
         }
         return
+    }
+    // After an update: the changes of the new version, once.
+    var whatsNew by remember { mutableStateOf(Changelog.unseen(ctx)) }
+    if (whatsNew.isNotBlank()) {
+        WhatsNewDialog(whatsNew) {
+            Changelog.markSeen(ctx)
+            whatsNew = ""
+        }
     }
     // First launch (no place yet) opens the editor; afterwards the list of places is the home screen.
     val firstRun = remember { Prefs.places(ctx).isEmpty() }
