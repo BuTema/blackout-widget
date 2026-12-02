@@ -82,6 +82,41 @@ object ScheduleLogic {
     /** The schedule alone, as if there were no emergency outage: true = power on by the schedule. */
     fun planSlotsOf(hours: Map<Int, String>): BooleanArray = slotsOf(hours, underEmergency = true)
 
+    /**
+     * The half-hour slots from the one that holds [now] on, [count] of them, across midnight. A slot of a day
+     * the schedule has not been published for is not [Window.present].
+     */
+    class Window(
+        val on: BooleanArray,
+        val emergency: BooleanArray,
+        val plan: BooleanArray,
+        val present: BooleanArray,
+        /** The slot (0..47) the window starts at. */
+        val startSlot: Int,
+    )
+
+    fun window(days: Map<LocalDate, Map<Int, String>>, now: LocalDateTime, count: Int): Window {
+        val start = now.hour * 2 + now.minute / 30
+        val today = now.toLocalDate()
+        val on = BooleanArray(count)
+        val emergency = BooleanArray(count)
+        val plan = BooleanArray(count)
+        val present = BooleanArray(count)
+        val perDay = HashMap<Long, Triple<BooleanArray, BooleanArray, BooleanArray>>()
+        for (k in 0 until count) {
+            val absolute = start + k
+            val offset = (absolute / SLOTS).toLong()
+            val hours = days[today.plusDays(offset)] ?: continue
+            val d = perDay.getOrPut(offset) { Triple(slotsOf(hours), emergencySlotsOf(hours), planSlotsOf(hours)) }
+            val i = absolute % SLOTS
+            on[k] = d.first[i]
+            emergency[k] = d.second[i]
+            plan[k] = d.third[i]
+            present[k] = true
+        }
+        return Window(on, emergency, plan, present, start)
+    }
+
     /** The half-hour slots (true) that are off because of an emergency outage. */
     fun emergencySlotsOf(hours: Map<Int, String>): BooleanArray {
         val slots = BooleanArray(SLOTS)

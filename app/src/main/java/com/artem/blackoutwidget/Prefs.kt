@@ -26,6 +26,8 @@ data class Settings(
     val remindOn: Boolean = true,
     /** Draw the schedule together with an emergency outage: the upper half of a cell red, the lower half the schedule. */
     val parallelEmergency: Boolean = false,
+    /** 0 = the widget shows the current day; 6, 8, 12, 16 or 24 = the next that many hours, starting now. */
+    val windowHours: Int = 0,
 ) {
     fun reminderOptions(): NotifyOptions {
         val leads = HashSet<Int>()
@@ -85,7 +87,12 @@ object Prefs {
             remindOff = p.getBoolean("remindOff", d.remindOff),
             remindOn = p.getBoolean("remindOn", d.remindOn),
             parallelEmergency = p.getBoolean("parallelEmergency", d.parallelEmergency),
+            windowHours = p.getInt("windowHours", d.windowHours),
         )
+    }
+
+    fun saveWindowHours(ctx: Context, hours: Int) {
+        sp(ctx).edit().putInt("windowHours", hours).apply()
     }
 
     fun parallelEmergency(ctx: Context): Boolean = sp(ctx).getBoolean("parallelEmergency", false)

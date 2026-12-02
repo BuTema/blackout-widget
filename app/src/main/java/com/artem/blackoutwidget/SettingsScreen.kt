@@ -74,6 +74,7 @@ fun SettingsScreen(onBack: () -> Unit) {
     var remindOff by remember { mutableStateOf(initial.remindOff) }
     var remindOn by remember { mutableStateOf(initial.remindOn) }
     var parallelEmergency by remember { mutableStateOf(initial.parallelEmergency) }
+    var windowHours by remember { mutableStateOf(initial.windowHours) }
     var testMessage by remember { mutableStateOf<String?>(null) }
     // Bumped when the permission dialog closes, so the "blocked" notice is re-evaluated.
     var permissionTick by remember { mutableIntStateOf(0) }
@@ -91,6 +92,7 @@ fun SettingsScreen(onBack: () -> Unit) {
         remindOff = remindOff,
         remindOn = remindOn,
         parallelEmergency = parallelEmergency,
+        windowHours = windowHours,
     )
 
     fun repaint() {
@@ -150,6 +152,27 @@ fun SettingsScreen(onBack: () -> Unit) {
                     },
                 )
             }
+        }
+
+        // ---- What the widget's graph covers ----
+        SectionCard(stringResource(R.string.window_card)) {
+            for (hours in listOf(0, 6, 8, 12, 16, 24)) {
+                RadioRow(
+                    title = if (hours == 0) stringResource(R.string.window_day) else stringResource(R.string.window_hours, hours),
+                    description = if (hours == 0) stringResource(R.string.window_day_desc) else "",
+                    selected = windowHours == hours,
+                    onSelect = {
+                        windowHours = hours
+                        Prefs.saveWindowHours(ctx, hours)
+                        repaint()
+                    },
+                )
+            }
+            Text(
+                stringResource(R.string.window_desc),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
 
         // ---- Emergency outages next to the schedule ----

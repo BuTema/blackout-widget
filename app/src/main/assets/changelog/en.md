@@ -1,4 +1,5 @@
 ## next
+- New widget option (Settings → Widget graph): instead of the current day, show the next 6, 8, 12, 16 or 24 hours — the leftmost pill is now.
 - Queues with two digits (like 12.1) are supported, and a notification with a "Switch to ..." button comes when DTEK changes the queue of an address.
 - If the old queue is no longer in the schedule, the app offers the new one.
 ## 1.0.45

@@ -78,6 +78,10 @@ private class DayView(
     /** The schedule alone (true = on), and whether an emergency pill shows it in its lower half. */
     val plan: BooleanArray,
     val parallel: Boolean,
+    /** Slots that have a schedule; the others get no pill (the part of a window beyond the published days). */
+    val present: BooleanArray = BooleanArray(slots.size) { true },
+    /** Hour labels under the pills, evenly spread. */
+    val axis: List<String> = listOf("0", "6", "12", "18"),
 )
 
 /** Everything the widget draws, already resolved to strings, so drawing is trivial. */
@@ -227,7 +231,9 @@ class ScheduleWidget : GlanceAppWidget() {
         val updated = UpdatedText.format(context, cache?.updatedAtMillis, status.lastError != null)
 
         val days = ArrayList<DayView>()
-        if (cache != null) {
+        if (cache != null && settings.windowHours > 0) {
+            windowView(cache, now, settings.windowHours, settings.parallelEmergency)?.let { days.add(it) }
+        } else if (cache != null) {
             for ((offset, label) in listOf(0 to R.string.tab_today, 1 to R.string.tab_tomorrow)) {
                 val hours = cache.days[today.plusDays(offset.toLong())] ?: continue
                 val nowSlot = if (offset == 0) now.hour * 2 + now.minute / 30 else null
@@ -278,6 +284,16 @@ class ScheduleWidget : GlanceAppWidget() {
     }
 
     private fun slotTime(slot: Int): String = String.format(Locale.ROOT, "%02d:%02d", (slot / 2) % 24, slot % 2 * 30)
+
+    /** The next [hours] hours from the current half hour: the leftmost pill is now. Null when no slot has data. */
+    private fun windowView(cache: Cache, now: LocalDateTime, hours: Int, parallel: Boolean): DayView? {
+        val w = ScheduleLogic.window(cache.days, now, hours * 2)
+        if (w.present.none { it }) return null
+        // Four labels (three for six hours), each the clock hour of the slot under it.
+        val labels = if (hours == 6) 3 else 4
+        val axis = (0 until labels).map { i -> ((w.startSlot + i * hours * 2 / labels) % 48 / 2).toString() }
+        return DayView("", emptyList(), w.on, 0, -1, w.emergency, w.plan, parallel, w.present, axis)
+    }
 
     private fun dayView(label: String, hours: Map<Int, String>, nowSlot: Int?, parallel: Boolean): DayView {
         val slots = ScheduleLogic.slotsOf(hours)
@@ -639,7 +655,7 @@ private fun CardContent(ui: Ui) {
 
         Spacer(modifier = GlanceModifier.defaultWeight())
         if (showGraph && day != null) {
-            val hPad = (inner / 48f * 0.2f).coerceIn(0.2f, 0.7f)
+            val hPad = (inner / day.slots.size * 0.2f).coerceIn(0.2f, 0.7f)
             GraphRow(day, c, pill, hPad)
         }
     }
@@ -749,7 +765,7 @@ private fun GraphRow(day: DayView, c: Colors, pillHeight: Float, hPad: Float) {
     Column(modifier = GlanceModifier.fillMaxWidth()) {
         PillRow(day, pillHeight, c, GlanceModifier.fillMaxWidth(), hPad)
         Row(modifier = GlanceModifier.fillMaxWidth()) {
-            for (label in listOf("0", "6", "12", "18")) {
+            for (label in day.axis) {
                 Box(modifier = GlanceModifier.defaultWeight()) {
                     Text(text = label, maxLines = 1, style = TextStyle(color = c.muted, fontSize = 9.sp))
                 }
@@ -764,11 +780,18 @@ private fun GraphRow(day: DayView, c: Colors, pillHeight: Float, hPad: Float) {
  */
 @Composable
 private fun PillRow(day: DayView, height: Float, c: Colors, modifier: GlanceModifier, hPad: Float = 0.6f) {
+    // A Row holds at most ten children, so the pills stand in equal groups (8 each; 6 for twelve pills).
+    val count = day.slots.size
+    val per = if (count % 8 == 0) 8 else 6
     Row(modifier = modifier) {
-        for (group in 0 until 6) {
+        for (group in 0 until count / per) {
             Row(modifier = GlanceModifier.defaultWeight()) {
-                for (k in 0 until 8) {
-                    val i = group * 8 + k
+                for (k in 0 until per) {
+                    val i = group * per + k
+                    if (!day.present[i]) {
+                        Box(modifier = GlanceModifier.defaultWeight().height(height.dp)) {}
+                        continue
+                    }
                     // Power on = the tallest (orange), no power = medium (gray), emergency = the smallest (red);
                     // the pill of "now" is white at the height of its state. All sit on the bottom line.
                     val urgent = day.emergency[i]

@@ -174,4 +174,9 @@
     <string name="notif_group_done">%1$s: queue %3$s replaced %2$s, the schedule was switched.</string>
     <string name="notif_group_gone">%1$s: queue %2$s is no longer in DTEK\'s schedule. Open the app and pick a new one.</string>
     <string name="notif_group_action">Switch to %1$s</string>
+    <string name="window_card">Widget graph</string>
+    <string name="window_day">Current day</string>
+    <string name="window_day_desc">As it is now: the day from 00:00 to 24:00, with a switch to tomorrow</string>
+    <string name="window_hours">Next %1$d hours</string>
+    <string name="window_desc">The \u201cnext hours\u201d options draw the graph from the current time: the leftmost pill is now, the rightmost the state at the end of the period. Hours of a day whose schedule is not published yet have no pills.</string>
 </resources>

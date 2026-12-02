@@ -170,4 +170,9 @@
     <string name="notif_group_done">%1$s: черга %3$s замість %2$s, графік переключено.</string>
     <string name="notif_group_gone">%1$s: черги %2$s більше немає в графіку ДТЕК. Відкрийте застосунок і оберіть нову.</string>
     <string name="notif_group_action">Змінити на %1$s</string>
+    <string name="window_card">Графік на віджеті</string>
+    <string name="window_day">Поточна доба</string>
+    <string name="window_day_desc">Як зараз: доба з 00:00 до 24:00, з перемикачем на завтра</string>
+    <string name="window_hours">Найближчі %1$d год</string>
+    <string name="window_desc">Варіанти «найближчі години» малюють графік від поточного часу: крайня ліва пігулка — зараз, крайня права — стан наприкінці періоду. Для годин доби, графік якої ще не опубліковано, пігулок немає.</string>
 </resources>
