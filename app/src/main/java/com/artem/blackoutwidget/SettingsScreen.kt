@@ -21,6 +21,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.foundation.clickable
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -136,38 +138,40 @@ fun SettingsScreen(onBack: () -> Unit) {
 
         // ---- Language: the person's choice, the system never changes it ----
         SectionCard(stringResource(R.string.language_title)) {
-            for (language in L10n.SUPPORTED) {
-                RadioRow(
-                    title = stringResource(L10n.nameOf(language)),
-                    description = "",
-                    selected = L10n.active == language,
-                    onSelect = {
-                        if (L10n.active != language) {
-                            L10n.set(ctx, language)
-                            val app = ctx.applicationContext
-                            Notifier.ensureChannels(app)
-                            scope.launch { ScheduleWidget().updateAll(app) }
-                            ctx.findActivity()?.recreate()
-                        }
-                    },
-                )
-            }
+            ChoiceRow(
+                dialogTitle = stringResource(R.string.language_title),
+                options = L10n.SUPPORTED.map { Choice(it, stringResource(L10n.nameOf(it))) },
+                selected = L10n.active,
+                onSelect = { language ->
+                    if (L10n.active != language) {
+                        L10n.set(ctx, language)
+                        val app = ctx.applicationContext
+                        Notifier.ensureChannels(app)
+                        scope.launch { ScheduleWidget().updateAll(app) }
+                        ctx.findActivity()?.recreate()
+                    }
+                },
+            )
         }
 
         // ---- What the widget's graph covers ----
         SectionCard(stringResource(R.string.window_card)) {
-            for (hours in listOf(0, 6, 8, 12, 16, 24)) {
-                RadioRow(
-                    title = if (hours == 0) stringResource(R.string.window_day) else stringResource(R.string.window_hours, hours),
-                    description = if (hours == 0) stringResource(R.string.window_day_desc) else "",
-                    selected = windowHours == hours,
-                    onSelect = {
-                        windowHours = hours
-                        Prefs.saveWindowHours(ctx, hours)
-                        repaint()
-                    },
-                )
-            }
+            ChoiceRow(
+                dialogTitle = stringResource(R.string.window_card),
+                options = listOf(0, 6, 8, 12, 16, 24).map { hours ->
+                    if (hours == 0) {
+                        Choice(hours, stringResource(R.string.window_day), stringResource(R.string.window_day_desc))
+                    } else {
+                        Choice(hours, stringResource(R.string.window_hours, hours))
+                    }
+                },
+                selected = windowHours,
+                onSelect = { hours ->
+                    windowHours = hours
+                    Prefs.saveWindowHours(ctx, hours)
+                    repaint()
+                },
+            )
             Text(
                 stringResource(R.string.window_desc),
                 style = MaterialTheme.typography.bodySmall,
@@ -424,6 +428,51 @@ internal fun RadioRow(title: String, description: String, selected: Boolean, onS
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
+    }
+}
+
+/** One option of a [ChoiceRow]. */
+internal class Choice<T>(val key: T, val title: String, val description: String = "")
+
+/**
+ * A setting with several options, kept compact: one row with the current value; tapping it opens a popup
+ * with all the options, and picking one closes it.
+ */
+@Composable
+internal fun <T> ChoiceRow(dialogTitle: String, options: List<Choice<T>>, selected: T, onSelect: (T) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    val current = options.firstOrNull { it.key == selected }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(role = Role.DropdownList) { open = true }
+            .padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(current?.title.orEmpty(), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+        Text("▾", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
+    }
+    if (open) {
+        AlertDialog(
+            onDismissRequest = { open = false },
+            title = { Text(dialogTitle) },
+            text = {
+                Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                    for (option in options) {
+                        RadioRow(
+                            title = option.title,
+                            description = option.description,
+                            selected = option.key == selected,
+                            onSelect = {
+                                open = false
+                                onSelect(option.key)
+                            },
+                        )
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { open = false }) { Text(stringResource(R.string.cancel)) } },
+        )
     }
 }
 

@@ -1,3 +1,5 @@
+## next
+- More compact Settings: language and widget graph are one row with the current value; the options open in a popup.
 ## 1.0.47
 - New widget option (Settings → Widget graph): instead of the current day, show the next 6, 8, 12, 16 or 24 hours — the leftmost pill is now.
 ## 1.0.46
