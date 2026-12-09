@@ -176,4 +176,8 @@
     <string name="window_hours">Ближайшие %1$d ч</string>
     <string name="window_desc">Варианты «ближайшие часы» рисуют график от текущего времени: крайняя левая пилюля — сейчас, крайняя правая — состояние в конце периода. Для часов суток, график которых ещё не опубликован, пилюль нет.</string>
     <string name="reminder_skip">Больше не напоминать</string>
+    <string name="at_change_short">в момент</string>
+    <string name="remind_none">Выключено</string>
+    <string name="dialog_done">Готово</string>
+    <string name="update_download_failed">Не удалось загрузить обновление</string>
 </resources>

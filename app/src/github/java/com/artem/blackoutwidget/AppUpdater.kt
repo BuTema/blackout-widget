@@ -10,7 +10,10 @@ import android.os.Environment
 import android.provider.Settings
 import android.widget.Toast
 import androidx.core.content.ContextCompat
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.net.HttpURLConnection
@@ -121,9 +124,13 @@ object AppUpdater {
         prefs(ctx).edit().putString("dismissed", info.build).apply()
     }
 
-    /** Downloads the APK and, when it is done, opens the system installer for it. */
+    /**
+     * Downloads the APK and, when it is done, opens the system installer for it. Only one download runs at a time
+     * ([UpdateState.download] is active until it ends), and its progress is published there.
+     */
     fun install(ctx: Context, info: UpdateInfo) {
         val app = ctx.applicationContext
+        if (UpdateState.download.value.active) return
         if (!app.packageManager.canRequestPackageInstalls()) {
             Toast.makeText(app, R.string.update_allow, Toast.LENGTH_LONG).show()
             app.startActivity(
@@ -140,7 +147,7 @@ object AppUpdater {
             .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE)
             .setDestinationInExternalFilesDir(app, Environment.DIRECTORY_DOWNLOADS, "blackout-widget-${info.build}.apk")
         val id = manager.enqueue(request)
-        Toast.makeText(app, R.string.update_downloading, Toast.LENGTH_SHORT).show()
+        UpdateState.download.value = DownloadState(active = true, progress = null)
         val receiver = object : BroadcastReceiver() {
             override fun onReceive(context: Context, intent: Intent) {
                 if (intent.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID, -1L) != id) return
@@ -154,5 +161,39 @@ object AppUpdater {
             }
         }
         ContextCompat.registerReceiver(app, receiver, IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE), ContextCompat.RECEIVER_EXPORTED)
+        // Progress for the bar; the receiver above starts the installer, this only watches and unlocks the buttons.
+        CoroutineScope(Dispatchers.IO).launch {
+            var failed = true
+            while (true) {
+                val cursor = manager.query(DownloadManager.Query().setFilterById(id))
+                var status = -1
+                var done = 0L
+                var total = 0L
+                cursor?.use {
+                    if (it.moveToFirst()) {
+                        status = it.getInt(it.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS))
+                        done = it.getLong(it.getColumnIndexOrThrow(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR))
+                        total = it.getLong(it.getColumnIndexOrThrow(DownloadManager.COLUMN_TOTAL_SIZE_BYTES))
+                    }
+                }
+                if (status == DownloadManager.STATUS_SUCCESSFUL) {
+                    failed = false
+                    break
+                }
+                // Gone (cancelled in the system downloads) or failed.
+                if (status == -1 || status == DownloadManager.STATUS_FAILED) break
+                UpdateState.download.value = DownloadState(true, if (total > 0) (done.toFloat() / total).coerceIn(0f, 1f) else null)
+                delay(300)
+            }
+            UpdateState.download.value = DownloadState()
+            if (failed) {
+                try {
+                    app.unregisterReceiver(receiver)
+                } catch (e: IllegalArgumentException) {
+                    // already unregistered
+                }
+                withContext(Dispatchers.Main) { Toast.makeText(app, R.string.update_download_failed, Toast.LENGTH_LONG).show() }
+            }
+        }
     }
 }

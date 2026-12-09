@@ -176,4 +176,8 @@
     <string name="window_hours">Найближчі %1$d год</string>
     <string name="window_desc">Варіанти «найближчі години» малюють графік від поточного часу: крайня ліва пігулка — зараз, крайня права — стан наприкінці періоду. Для годин доби, графік якої ще не опубліковано, пігулок немає.</string>
     <string name="reminder_skip">Більше не нагадувати</string>
+    <string name="at_change_short">у момент</string>
+    <string name="remind_none">Вимкнено</string>
+    <string name="dialog_done">Готово</string>
+    <string name="update_download_failed">Не вдалося завантажити оновлення</string>
 </resources>

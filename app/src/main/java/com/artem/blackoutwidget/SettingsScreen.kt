@@ -23,6 +23,9 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.foundation.clickable
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.runtime.collectAsState
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -213,51 +216,22 @@ fun SettingsScreen(onBack: () -> Unit) {
                 style = MaterialTheme.typography.titleSmall,
                 modifier = Modifier.padding(top = 8.dp),
             )
-            Text(
-                stringResource(R.string.remind_off),
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.padding(top = 4.dp),
+            RemindersRow(
+                label = stringResource(R.string.remind_off),
+                lead60 = offLead60, lead30 = offLead30, lead15 = offLead15, atChange = offAtChange,
+                onLead60 = { offLead60 = it; notifyOptionChanged(it) },
+                onLead30 = { offLead30 = it; notifyOptionChanged(it) },
+                onLead15 = { offLead15 = it; notifyOptionChanged(it) },
+                onAtChange = { offAtChange = it; notifyOptionChanged(it) },
             )
-            CheckRow(stringResource(R.string.lead_60), offLead60) {
-                offLead60 = it
-                notifyOptionChanged(it)
-            }
-            CheckRow(stringResource(R.string.lead_30), offLead30) {
-                offLead30 = it
-                notifyOptionChanged(it)
-            }
-            CheckRow(stringResource(R.string.lead_15), offLead15) {
-                offLead15 = it
-                notifyOptionChanged(it)
-            }
-            CheckRow(stringResource(R.string.at_change), offAtChange) {
-                offAtChange = it
-                notifyOptionChanged(it)
-            }
-
-            Text(
-                stringResource(R.string.remind_on),
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.padding(top = 8.dp),
+            RemindersRow(
+                label = stringResource(R.string.remind_on),
+                lead60 = onLead60, lead30 = onLead30, lead15 = onLead15, atChange = onAtChange,
+                onLead60 = { onLead60 = it; notifyOptionChanged(it) },
+                onLead30 = { onLead30 = it; notifyOptionChanged(it) },
+                onLead15 = { onLead15 = it; notifyOptionChanged(it) },
+                onAtChange = { onAtChange = it; notifyOptionChanged(it) },
             )
-            CheckRow(stringResource(R.string.lead_60), onLead60) {
-                onLead60 = it
-                notifyOptionChanged(it)
-            }
-            CheckRow(stringResource(R.string.lead_30), onLead30) {
-                onLead30 = it
-                notifyOptionChanged(it)
-            }
-            CheckRow(stringResource(R.string.lead_15), onLead15) {
-                onLead15 = it
-                notifyOptionChanged(it)
-            }
-            CheckRow(stringResource(R.string.at_change), onAtChange) {
-                onAtChange = it
-                notifyOptionChanged(it)
-            }
 
             // permissionTick is read so this is re-evaluated after the permission dialog closes.
             val blocked = permissionTick >= 0 && current().anyNotification && !Notifier.canPost(ctx)
@@ -367,9 +341,10 @@ fun SettingsScreen(onBack: () -> Unit) {
                 val latest = stringResource(R.string.update_latest)
                 val failed = stringResource(R.string.update_failed)
                 val available = stringResource(R.string.update_found)
+                val download by UpdateState.download.collectAsState()
                 OutlinedButton(
                     modifier = Modifier.fillMaxWidth(),
-                    enabled = !checking,
+                    enabled = !checking && !download.active,
                     onClick = {
                         checking = true
                         status = null
@@ -385,6 +360,10 @@ fun SettingsScreen(onBack: () -> Unit) {
                         }
                     },
                 ) {
+                    if (checking) {
+                        CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                        Spacer(Modifier.width(8.dp))
+                    }
                     Text(stringResource(if (checking) R.string.update_checking else R.string.update_check))
                 }
                 status?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
@@ -393,9 +372,14 @@ fun SettingsScreen(onBack: () -> Unit) {
                         Text(stringResource(R.string.whats_new_title), style = MaterialTheme.typography.titleSmall)
                         Text(update.notes, style = MaterialTheme.typography.bodyMedium)
                     }
-                    Button(modifier = Modifier.fillMaxWidth(), onClick = { AppUpdater.install(ctx, update) }) {
+                    Button(
+                        modifier = Modifier.fillMaxWidth(),
+                        enabled = !download.active && !checking,
+                        onClick = { AppUpdater.install(ctx, update) },
+                    ) {
                         Text(stringResource(R.string.update_install))
                     }
+                    DownloadProgress(download)
                 }
             }
         }
@@ -453,6 +437,53 @@ internal fun RadioRow(title: String, description: String, selected: Boolean, onS
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
+    }
+}
+
+/**
+ * The reminders for one kind of change as a compact row: its label and what is on ("1 h, 30 min, at the moment"
+ * or "Off"); tapping it opens a popup with the four checkboxes.
+ */
+@Composable
+internal fun RemindersRow(
+    label: String,
+    lead60: Boolean, lead30: Boolean, lead15: Boolean, atChange: Boolean,
+    onLead60: (Boolean) -> Unit, onLead30: (Boolean) -> Unit, onLead15: (Boolean) -> Unit, onAtChange: (Boolean) -> Unit,
+) {
+    var open by remember { mutableStateOf(false) }
+    val summary = listOfNotNull(
+        stringResource(R.string.hours_short, 1).takeIf { lead60 },
+        stringResource(R.string.minutes_short, 30).takeIf { lead30 },
+        stringResource(R.string.minutes_short, 15).takeIf { lead15 },
+        stringResource(R.string.at_change_short).takeIf { atChange },
+    ).joinToString(", ").ifEmpty { stringResource(R.string.remind_none) }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(role = Role.DropdownList) { open = true }
+            .padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(label, style = MaterialTheme.typography.bodyLarge)
+            Text(summary, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Text("▾", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
+    }
+    if (open) {
+        AlertDialog(
+            onDismissRequest = { open = false },
+            title = { Text(label) },
+            text = {
+                Column {
+                    CheckRow(stringResource(R.string.lead_60), lead60, onLead60)
+                    CheckRow(stringResource(R.string.lead_30), lead30, onLead30)
+                    CheckRow(stringResource(R.string.lead_15), lead15, onLead15)
+                    CheckRow(stringResource(R.string.at_change), atChange, onAtChange)
+                }
+            },
+            confirmButton = { TextButton(onClick = { open = false }) { Text(stringResource(R.string.dialog_done)) } },
+        )
     }
 }
 

@@ -180,4 +180,8 @@
     <string name="window_hours">Next %1$d hours</string>
     <string name="window_desc">The \u201cnext hours\u201d options draw the graph from the current time: the leftmost pill is now, the rightmost the state at the end of the period. Hours of a day whose schedule is not published yet have no pills.</string>
     <string name="reminder_skip">Stop reminding</string>
+    <string name="at_change_short">at the moment</string>
+    <string name="remind_none">Off</string>
+    <string name="dialog_done">Done</string>
+    <string name="update_download_failed">Could not download the update</string>
 </resources>

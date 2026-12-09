@@ -1,4 +1,7 @@
 ## next
+- Reminders in Settings are more compact: two rows (power off, power returning) with the current value; the checkboxes open in a popup.
+- Updating: the check and install buttons lock while a check or a download runs; a progress bar shows the download.
+## 1.0.50
 - Reminders about power off and power returning are set separately, each with its own checkboxes (1 hour, 30, 15 minutes, at the moment). Your old settings are carried over.
 - A reminder now has a 'Stop reminding' button: it cancels the remaining reminders of that change (for example, power is already back but the schedule says an hour more).
 ## 1.0.49
