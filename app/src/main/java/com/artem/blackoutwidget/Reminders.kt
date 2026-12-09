@@ -46,7 +46,7 @@ object Reminders {
             if (!place.notify) continue
             val cache = Prefs.loadCache(app, place.id) ?: continue
             val first = ReminderPlanner
-                .pending(cache.days, options, toLocal(handledMs), toLocal(nowMs))
+                .pending(cache.days, options, toLocal(handledMs), toLocal(nowMs), Prefs.skippedChanges(app, place.id))
                 .firstOrNull() ?: continue
             val soonest = nextAt
             if (soonest == null || first.fireAt.isBefore(soonest)) nextAt = first.fireAt
@@ -67,9 +67,10 @@ object Reminders {
             for (place in Prefs.places(app)) {
                 if (!place.notify) continue
                 val cache = Prefs.loadCache(app, place.id) ?: continue
-                val pending = ReminderPlanner.pending(cache.days, options, handled, now)
+                val pending = ReminderPlanner.pending(cache.days, options, handled, now, Prefs.skippedChanges(app, place.id))
                 for (r in ReminderPlanner.due(pending, now.plusSeconds(5))) {
-                    Notifier.reminder(app, place, r)
+                    // The button only makes sense while more reminders of this change are planned.
+                    Notifier.reminder(app, place, r, canSkip = options.of(r.change).anyAfter(r.leadMinutes))
                 }
             }
         }
@@ -103,6 +104,24 @@ object Reminders {
 
     private fun toLocal(millis: Long): LocalDateTime =
         Instant.ofEpochMilli(millis).atZone(ScheduleLogic.ZONE).toLocalDateTime()
+}
+
+/** The "stop reminding" button of a reminder: no more reminders for that change. */
+class SkipReminderReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent?) {
+        val app = context.applicationContext
+        val placeId = intent?.getStringExtra(EXTRA_PLACE) ?: return
+        val changeAt = intent.getLongExtra(EXTRA_CHANGE, 0L)
+        if (changeAt == 0L) return
+        Prefs.skipChange(app, placeId, changeAt)
+        Notifier.cancelReminder(app, placeId, changeAt)
+        Reminders.plan(app)
+    }
+
+    companion object {
+        const val EXTRA_PLACE = "place"
+        const val EXTRA_CHANGE = "change"
+    }
 }
 
 class ReminderReceiver : BroadcastReceiver() {

@@ -91,6 +91,10 @@
             android:exported="false" />
 
         <receiver
+            android:name=".SkipReminderReceiver"
+            android:exported="false" />
+
+        <receiver
             android:name=".ReminderReceiver"
             android:exported="false" />
 

@@ -15,15 +15,33 @@ data class Reminder(
     val followedBy: Change?,
 )
 
-data class NotifyOptions(
+/** Reminders for one kind of change (power going off, or coming back). */
+data class KindOptions(
     /** Minutes before a change at which to remind, e.g. {15, 30, 60}. */
     val leads: Set<Int> = emptySet(),
     /** Also notify at the moment of the change. */
     val atChange: Boolean = false,
-    val powerOff: Boolean = true,
-    val powerOn: Boolean = true,
 ) {
-    val enabled: Boolean get() = (leads.isNotEmpty() || atChange) && (powerOff || powerOn)
+    val enabled: Boolean get() = leads.isNotEmpty() || atChange
+
+    /** True when a reminder later than the one [lead] minutes before the change is still planned. */
+    fun anyAfter(lead: Int): Boolean = leads.any { it < lead } || atChange
+}
+
+/** Reminders are set separately for power going off and for power coming back. */
+data class NotifyOptions(
+    val off: KindOptions = KindOptions(),
+    val on: KindOptions = KindOptions(),
+) {
+    val enabled: Boolean get() = off.enabled || on.enabled
+
+    fun of(change: Change): KindOptions = if (change.toOn) on else off
+
+    companion object {
+        /** The same reminders for both kinds. */
+        fun both(leads: Set<Int> = emptySet(), atChange: Boolean = false) =
+            NotifyOptions(KindOptions(leads, atChange), KindOptions(leads, atChange))
+    }
 }
 
 /** What changed between two downloads of the schedule. */
@@ -59,21 +77,23 @@ object ReminderPlanner {
 
     /**
      * Reminders that have not been shown yet: later than [handledUntil], and not older than
-     * [GRACE_MINUTES] at [now]. Sorted by time; at equal times the longest lead comes first.
+     * [GRACE_MINUTES] at [now]. Sorted by time; at equal times the longest lead comes first. Changes in
+     * [skipped] (the person pressed "stop reminding") get none.
      */
     fun pending(
         days: Map<LocalDate, Map<Int, String>>,
         options: NotifyOptions,
         handledUntil: LocalDateTime,
         now: LocalDateTime,
+        skipped: Set<LocalDateTime> = emptySet(),
     ): List<Reminder> {
         val all = changes(days)
-        val offsets = options.leads.toMutableSet()
-        if (options.atChange) offsets.add(0)
         val result = ArrayList<Reminder>()
         for ((i, change) in all.withIndex()) {
-            if (change.toOn && !options.powerOn) continue
-            if (!change.toOn && !options.powerOff) continue
+            if (change.at in skipped) continue
+            val kind = options.of(change)
+            val offsets = kind.leads.toMutableSet()
+            if (kind.atChange) offsets.add(0)
             val followedBy = all.getOrNull(i + 1)
             for (lead in offsets) {
                 val fireAt = change.at.minusMinutes(lead.toLong())

@@ -10,6 +10,7 @@ import android.net.Uri
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 
 /** Builds and shows the app's notifications. Texts come from string resources (Ukrainian / English). */
@@ -99,7 +100,7 @@ object Notifier {
         Prefs.places(ctx).indexOfFirst { it.id == place.id }.coerceAtLeast(0) % 20
 
     /** One reminder: "power goes off at 18:00 (in 15 min)" or, at the moment itself, "power is off". */
-    fun reminder(ctx: Context, place: Place, r: Reminder) {
+    fun reminder(ctx: Context, place: Place, r: Reminder, canSkip: Boolean = false) {
         val at = ScheduleLogic.hm(r.change.at)
         val next = r.followedBy?.let { ScheduleLogic.hm(it.at) }
         val title: String
@@ -129,10 +130,29 @@ object Notifier {
             }
         }
         // Reminders for the same change share an id, so a later one replaces an earlier one.
-        val change = r.change.at
-        val id = 10_000 + (change.toLocalDate().toEpochDay() % 1000).toInt() * 100 +
-            change.hour * 2 + change.minute / 30
-        post(ctx, CH_REMINDERS, id, title, text, place)
+        val changeMs = r.change.at.atZone(ScheduleLogic.ZONE).toInstant().toEpochMilli()
+        post(ctx, CH_REMINDERS, reminderId(r.change.at), title, text, place) { builder ->
+            if (canSkip) {
+                val skip = Intent(ctx, SkipReminderReceiver::class.java)
+                    .putExtra(SkipReminderReceiver.EXTRA_PLACE, place.id)
+                    .putExtra(SkipReminderReceiver.EXTRA_CHANGE, changeMs)
+                    .setData(Uri.parse("blackout://skip/${place.id}/$changeMs"))
+                builder.addAction(
+                    0,
+                    ctx.getString(R.string.reminder_skip),
+                    PendingIntent.getBroadcast(ctx, 200 + slotOf(ctx, place), skip, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT),
+                )
+            }
+        }
+    }
+
+    private fun reminderId(change: LocalDateTime): Int =
+        10_000 + (change.toLocalDate().toEpochDay() % 1000).toInt() * 100 + change.hour * 2 + change.minute / 30
+
+    fun cancelReminder(ctx: Context, placeId: String, changeAtMillis: Long) {
+        val place = Prefs.place(ctx, placeId) ?: return
+        val change = java.time.Instant.ofEpochMilli(changeAtMillis).atZone(ScheduleLogic.ZONE).toLocalDateTime()
+        NotificationManagerCompat.from(ctx).cancel(reminderId(change) + slotOf(ctx, place) * 1_000_000)
     }
 
     /** Shows a test notification. Returns false when notifications are blocked. */

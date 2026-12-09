@@ -2,6 +2,7 @@ package com.artem.blackoutwidget
 
 import android.content.Context
 import android.content.SharedPreferences
+import java.time.LocalDateTime
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
@@ -17,24 +18,28 @@ data class Settings(
     val notifyChanged: Boolean = true,
     /** Notify when a new day (tomorrow) appears in the schedule. */
     val notifyTomorrow: Boolean = true,
-    val lead60: Boolean = false,
-    val lead30: Boolean = false,
-    val lead15: Boolean = false,
-    /** Also notify at the moment power is scheduled to switch. */
-    val atChange: Boolean = false,
-    val remindOff: Boolean = true,
-    val remindOn: Boolean = true,
+    /** Reminders about power going off: 60, 30 and 15 minutes before, and at the moment. */
+    val offLead60: Boolean = false,
+    val offLead30: Boolean = false,
+    val offLead15: Boolean = false,
+    val offAtChange: Boolean = false,
+    /** The same for power coming back. */
+    val onLead60: Boolean = false,
+    val onLead30: Boolean = false,
+    val onLead15: Boolean = false,
+    val onAtChange: Boolean = false,
     /** Draw the schedule together with an emergency outage: the upper half of a cell red, the lower half the schedule. */
     val parallelEmergency: Boolean = false,
     /** 0 = the widget shows the current day; 6, 8, 12, 16 or 24 = the next that many hours, starting now. */
     val windowHours: Int = 0,
 ) {
     fun reminderOptions(): NotifyOptions {
-        val leads = HashSet<Int>()
-        if (lead60) leads.add(60)
-        if (lead30) leads.add(30)
-        if (lead15) leads.add(15)
-        return NotifyOptions(leads, atChange, remindOff, remindOn)
+        fun leads(l60: Boolean, l30: Boolean, l15: Boolean) =
+            listOfNotNull(60.takeIf { l60 }, 30.takeIf { l30 }, 15.takeIf { l15 }).toSet()
+        return NotifyOptions(
+            KindOptions(leads(offLead60, offLead30, offLead15), offAtChange),
+            KindOptions(leads(onLead60, onLead30, onLead15), onAtChange),
+        )
     }
 
     /** True if any notification at all is switched on. */
@@ -80,12 +85,15 @@ object Prefs {
             textScale = p.getFloat("textScale", d.textScale),
             notifyChanged = p.getBoolean("notifyChanged", d.notifyChanged),
             notifyTomorrow = p.getBoolean("notifyTomorrow", d.notifyTomorrow),
-            lead60 = p.getBoolean("lead60", d.lead60),
-            lead30 = p.getBoolean("lead30", d.lead30),
-            lead15 = p.getBoolean("lead15", d.lead15),
-            atChange = p.getBoolean("atChange", d.atChange),
-            remindOff = p.getBoolean("remindOff", d.remindOff),
-            remindOn = p.getBoolean("remindOn", d.remindOn),
+            // Before off/on were set apart, one set of options served both (and two switches chose which kind).
+            offLead60 = p.flag("offLead60", "lead60", "remindOff"),
+            offLead30 = p.flag("offLead30", "lead30", "remindOff"),
+            offLead15 = p.flag("offLead15", "lead15", "remindOff"),
+            offAtChange = p.flag("offAtChange", "atChange", "remindOff"),
+            onLead60 = p.flag("onLead60", "lead60", "remindOn"),
+            onLead30 = p.flag("onLead30", "lead30", "remindOn"),
+            onLead15 = p.flag("onLead15", "lead15", "remindOn"),
+            onAtChange = p.flag("onAtChange", "atChange", "remindOn"),
             parallelEmergency = p.getBoolean("parallelEmergency", d.parallelEmergency),
             windowHours = p.getInt("windowHours", d.windowHours),
         )
@@ -101,16 +109,38 @@ object Prefs {
         sp(ctx).edit().putBoolean("parallelEmergency", on).apply()
     }
 
+    /** A new-style option; when it was never saved, the old shared option, if its kind switch was on (default). */
+    private fun android.content.SharedPreferences.flag(key: String, legacy: String, legacyKind: String): Boolean =
+        if (contains(key)) getBoolean(key, false) else getBoolean(legacy, false) && getBoolean(legacyKind, true)
+
+    /** The changes of a place for which the person pressed "stop reminding" (epoch millis), without the past ones. */
+    fun skippedChanges(ctx: Context, placeId: String): Set<LocalDateTime> {
+        val nowMs = System.currentTimeMillis()
+        return (sp(ctx).getStringSet("skip_$placeId", emptySet()) ?: emptySet())
+            .mapNotNull { it.toLongOrNull() }
+            .filter { it > nowMs - 60 * 60 * 1000L }
+            .map { java.time.Instant.ofEpochMilli(it).atZone(ScheduleLogic.ZONE).toLocalDateTime() }
+            .toSet()
+    }
+
+    fun skipChange(ctx: Context, placeId: String, changeAtMillis: Long) {
+        val keep = (sp(ctx).getStringSet("skip_$placeId", emptySet()) ?: emptySet())
+            .filter { (it.toLongOrNull() ?: 0L) > System.currentTimeMillis() - 60 * 60 * 1000L }
+        sp(ctx).edit().putStringSet("skip_$placeId", (keep + changeAtMillis.toString()).toSet()).apply()
+    }
+
     fun saveNotify(ctx: Context, s: Settings) {
         sp(ctx).edit()
             .putBoolean("notifyChanged", s.notifyChanged)
             .putBoolean("notifyTomorrow", s.notifyTomorrow)
-            .putBoolean("lead60", s.lead60)
-            .putBoolean("lead30", s.lead30)
-            .putBoolean("lead15", s.lead15)
-            .putBoolean("atChange", s.atChange)
-            .putBoolean("remindOff", s.remindOff)
-            .putBoolean("remindOn", s.remindOn)
+            .putBoolean("offLead60", s.offLead60)
+            .putBoolean("offLead30", s.offLead30)
+            .putBoolean("offLead15", s.offLead15)
+            .putBoolean("offAtChange", s.offAtChange)
+            .putBoolean("onLead60", s.onLead60)
+            .putBoolean("onLead30", s.onLead30)
+            .putBoolean("onLead15", s.onLead15)
+            .putBoolean("onAtChange", s.onAtChange)
             .apply()
     }
 

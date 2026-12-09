@@ -1,4 +1,7 @@
 ## next
+- Reminders about power off and power returning are set separately, each with its own checkboxes (1 hour, 30, 15 minutes, at the moment). Your old settings are carried over.
+- A reminder now has a 'Stop reminding' button: it cancels the remaining reminders of that change (for example, power is already back but the schedule says an hour more).
+## 1.0.49
 - More compact Settings: language and widget graph are one row with the current value; the options open in a popup.
 ## 1.0.47
 - New widget option (Settings → Widget graph): instead of the current day, show the next 6, 8, 12, 16 or 24 hours — the leftmost pill is now.

@@ -50,7 +50,7 @@ class NotifyLogicTest {
 
     // ---- reminders ----
 
-    private val opts = NotifyOptions(leads = setOf(15, 30), atChange = true)
+    private val opts = NotifyOptions.both(setOf(15, 30), atChange = true)
 
     @Test
     fun plansLeadsAndMomentForEachFutureChange() {
@@ -80,7 +80,7 @@ class NotifyLogicTest {
     @Test
     fun canLimitRemindersToPowerReturning() {
         val p = ReminderPlanner.pending(
-            mapOf(d4 to hours("GPV6.2")), opts.copy(powerOff = false), handledUntil = at(0), now = at(9),
+            mapOf(d4 to hours("GPV6.2")), opts.copy(off = KindOptions()), handledUntil = at(0), now = at(9),
         )
         assertEquals(3, p.size)
         assertTrue(p.all { it.change.toOn })
@@ -101,7 +101,7 @@ class NotifyLogicTest {
 
     @Test
     fun dueKeepsOnlyTheMostImminentReminderPerChange() {
-        val o = NotifyOptions(leads = setOf(15, 10))
+        val o = NotifyOptions.both(setOf(15, 10))
         val p = ReminderPlanner.pending(mapOf(d4 to hours("GPV6.2")), o, handledUntil = at(0), now = at(9, 52))
         val due = ReminderPlanner.due(p, asOf = at(9, 52))
         assertEquals(1, due.size)
@@ -172,5 +172,30 @@ class NotifyLogicTest {
     @Test
     fun summaryIsEmptyWhenPowerIsOnAllDay() {
         assertTrue(ScheduleSummary.offRanges(d4, (1..24).associateWith { "yes" }).isEmpty())
+    }
+
+    @Test
+    fun offAndOnHaveTheirOwnReminders() {
+        val o = NotifyOptions(off = KindOptions(setOf(30)), on = KindOptions(setOf(15), atChange = true))
+        val p = ReminderPlanner.pending(mapOf(d4 to hours("GPV6.2")), o, handledUntil = at(0), now = at(9))
+        // 10:00 off -> 30 min; 18:00 on -> 15 min and the moment; 21:00 off -> 30 min.
+        assertEquals(listOf(at(9, 30), at(17, 45), at(18), at(20, 30)), p.map { it.fireAt })
+    }
+
+    @Test
+    fun aSkippedChangeGetsNoReminders() {
+        val p = ReminderPlanner.pending(
+            mapOf(d4 to hours("GPV6.2")), opts, handledUntil = at(0), now = at(9), skipped = setOf(at(10)),
+        )
+        assertTrue(p.none { it.change.at == at(10) })
+        assertTrue(p.any { it.change.at == at(18) })
+    }
+
+    @Test
+    fun skipButtonOnlyWhenLaterRemindersExist() {
+        val k = KindOptions(setOf(60, 30), atChange = false)
+        assertTrue(k.anyAfter(60))
+        assertFalse(k.anyAfter(30))
+        assertTrue(k.copy(atChange = true).anyAfter(30))
     }
 }

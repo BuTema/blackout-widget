@@ -69,12 +69,14 @@ fun SettingsScreen(onBack: () -> Unit) {
 
     var notifyChanged by remember { mutableStateOf(initial.notifyChanged) }
     var notifyTomorrow by remember { mutableStateOf(initial.notifyTomorrow) }
-    var lead60 by remember { mutableStateOf(initial.lead60) }
-    var lead30 by remember { mutableStateOf(initial.lead30) }
-    var lead15 by remember { mutableStateOf(initial.lead15) }
-    var atChange by remember { mutableStateOf(initial.atChange) }
-    var remindOff by remember { mutableStateOf(initial.remindOff) }
-    var remindOn by remember { mutableStateOf(initial.remindOn) }
+    var offLead60 by remember { mutableStateOf(initial.offLead60) }
+    var offLead30 by remember { mutableStateOf(initial.offLead30) }
+    var offLead15 by remember { mutableStateOf(initial.offLead15) }
+    var offAtChange by remember { mutableStateOf(initial.offAtChange) }
+    var onLead60 by remember { mutableStateOf(initial.onLead60) }
+    var onLead30 by remember { mutableStateOf(initial.onLead30) }
+    var onLead15 by remember { mutableStateOf(initial.onLead15) }
+    var onAtChange by remember { mutableStateOf(initial.onAtChange) }
     var parallelEmergency by remember { mutableStateOf(initial.parallelEmergency) }
     var windowHours by remember { mutableStateOf(initial.windowHours) }
     var testMessage by remember { mutableStateOf<String?>(null) }
@@ -87,12 +89,14 @@ fun SettingsScreen(onBack: () -> Unit) {
         textScale = textScale,
         notifyChanged = notifyChanged,
         notifyTomorrow = notifyTomorrow,
-        lead60 = lead60,
-        lead30 = lead30,
-        lead15 = lead15,
-        atChange = atChange,
-        remindOff = remindOff,
-        remindOn = remindOn,
+        offLead60 = offLead60,
+        offLead30 = offLead30,
+        offLead15 = offLead15,
+        offAtChange = offAtChange,
+        onLead60 = onLead60,
+        onLead30 = onLead30,
+        onLead15 = onLead15,
+        onAtChange = onAtChange,
         parallelEmergency = parallelEmergency,
         windowHours = windowHours,
     )
@@ -209,29 +213,50 @@ fun SettingsScreen(onBack: () -> Unit) {
                 style = MaterialTheme.typography.titleSmall,
                 modifier = Modifier.padding(top = 8.dp),
             )
-            CheckRow(stringResource(R.string.lead_60), lead60) {
-                lead60 = it
+            Text(
+                stringResource(R.string.remind_off),
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(top = 4.dp),
+            )
+            CheckRow(stringResource(R.string.lead_60), offLead60) {
+                offLead60 = it
                 notifyOptionChanged(it)
             }
-            CheckRow(stringResource(R.string.lead_30), lead30) {
-                lead30 = it
+            CheckRow(stringResource(R.string.lead_30), offLead30) {
+                offLead30 = it
                 notifyOptionChanged(it)
             }
-            CheckRow(stringResource(R.string.lead_15), lead15) {
-                lead15 = it
+            CheckRow(stringResource(R.string.lead_15), offLead15) {
+                offLead15 = it
                 notifyOptionChanged(it)
             }
-            CheckRow(stringResource(R.string.at_change), atChange) {
-                atChange = it
+            CheckRow(stringResource(R.string.at_change), offAtChange) {
+                offAtChange = it
                 notifyOptionChanged(it)
             }
-            SwitchRow(stringResource(R.string.remind_off), remindOff) {
-                remindOff = it
-                notifyOptionChanged(false)
+
+            Text(
+                stringResource(R.string.remind_on),
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(top = 8.dp),
+            )
+            CheckRow(stringResource(R.string.lead_60), onLead60) {
+                onLead60 = it
+                notifyOptionChanged(it)
             }
-            SwitchRow(stringResource(R.string.remind_on), remindOn) {
-                remindOn = it
-                notifyOptionChanged(false)
+            CheckRow(stringResource(R.string.lead_30), onLead30) {
+                onLead30 = it
+                notifyOptionChanged(it)
+            }
+            CheckRow(stringResource(R.string.lead_15), onLead15) {
+                onLead15 = it
+                notifyOptionChanged(it)
+            }
+            CheckRow(stringResource(R.string.at_change), onAtChange) {
+                onAtChange = it
+                notifyOptionChanged(it)
             }
 
             // permissionTick is read so this is re-evaluated after the permission dialog closes.
@@ -262,7 +287,7 @@ fun SettingsScreen(onBack: () -> Unit) {
             // Reminders at the exact minute need the "alarms & reminders" permission; without it they are a few minutes late.
             val alarms = ctx.getSystemService(android.content.Context.ALARM_SERVICE) as android.app.AlarmManager
             val inexact = permissionTick >= 0 && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
-                (remindOff || remindOn) && !alarms.canScheduleExactAlarms()
+                current().reminderOptions().enabled && !alarms.canScheduleExactAlarms()
             if (inexact) {
                 Text(stringResource(R.string.exact_alarm_hint), style = MaterialTheme.typography.bodyMedium)
                 OutlinedButton(
