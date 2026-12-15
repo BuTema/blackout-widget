@@ -1,4 +1,6 @@
 ## next
+- Monobank jar added for thanking the developer.
+## 1.0.55
 - Added a way to thank the developer.
 ## 1.0.53
 - Playful notifications now draw from a large pool of texts (7 titles and 7 bodies for each situation), never repeating back to back. Regular notifications keep one fixed wording.
