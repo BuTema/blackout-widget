@@ -10,6 +10,7 @@ import android.net.Uri
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import java.time.LocalDate
+import kotlin.random.Random
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 
@@ -101,8 +102,8 @@ object Notifier {
 
     /**
      * One reminder. The title says it at once: "Power off in an hour", "Power back in 30 minutes", or at the
-     * moment itself "Power off now". With playful notifications on, the same facts come in a cheerful wording
-     * (one of a few variants, always the same one for the same reminder).
+     * moment itself "Power off now" - always in this one fixed wording. With playful notifications on, the same
+     * facts come in a cheerful wording drawn from a pool of variants.
      */
     fun reminder(ctx: Context, place: Place, r: Reminder, canSkip: Boolean = false) {
         val at = ScheduleLogic.hm(r.change.at)
@@ -114,8 +115,7 @@ object Notifier {
         val title: String
         val text: String
         if (soft) {
-            val variant = Math.floorMod((changeMs / 60_000L + r.leadMinutes).hashCode(), 3)
-            fun pick(array: Int) = ctx.resources.getStringArray(array)[variant]
+            fun pick(array: Int) = pickVariant(ctx, array)
             if (r.leadMinutes > 0) {
                 title = pick(if (toOn) R.array.soft_on_lead_t else R.array.soft_off_lead_t).format(lead)
                 val body = pick(if (toOn) R.array.soft_on_lead_b else R.array.soft_off_lead_b).format(at)
@@ -154,6 +154,21 @@ object Notifier {
                 )
             }
         }
+    }
+
+    /**
+     * A random item of a pool of playful texts, never the one used last time for that pool (so two reminders in a
+     * row never read the same). Titles and bodies are drawn separately, which multiplies the variety.
+     */
+    private fun pickVariant(ctx: Context, array: Int): String {
+        val pool = ctx.resources.getStringArray(array)
+        val memory = ctx.applicationContext.getSharedPreferences("softpick", Context.MODE_PRIVATE)
+        val key = ctx.resources.getResourceEntryName(array)
+        val last = memory.getInt(key, -1)
+        var index = Random.nextInt(pool.size)
+        if (pool.size > 1 && index == last) index = (index + 1 + Random.nextInt(pool.size - 1)) % pool.size
+        memory.edit().putInt(key, index).apply()
+        return pool[index]
     }
 
     /** "in an hour", "in 30 minutes" - what follows "Power off" in the title. */

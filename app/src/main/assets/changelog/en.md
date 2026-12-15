@@ -1,4 +1,6 @@
 ## next
+- Playful notifications now draw from a large pool of texts (7 titles and 7 bodies for each situation), never repeating back to back. Regular notifications keep one fixed wording.
+## 1.0.52
 - Reminder notifications now lead with the point: 'Power off in an hour', 'Power back in 30 minutes'.
 - New 'Playful notifications' switch (Settings → Notifications): cheerful, gentle texts, even bad news with a smile: 'The light at the end of the tunnel is in 30 minutes'. Off by default.
 ## 1.0.51
