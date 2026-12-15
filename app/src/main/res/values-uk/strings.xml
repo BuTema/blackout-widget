@@ -67,13 +67,7 @@
     <string name="notif_changed_title">Графік на %1$s змінився</string>
     <string name="notif_off_ranges">Вимкнуть: %1$s</string>
     <string name="notif_no_outages">Відключень не заплановано</string>
-    <string name="reminder_off_title">Скоро вимкнуть світло</string>
-    <string name="reminder_off_text">Світло вимкнуть о %1$s (через %2$s)</string>
-    <string name="reminder_on_title">Скоро повернуть світло</string>
-    <string name="reminder_on_text">Світло повернуть о %1$s (через %2$s)</string>
-    <string name="reminder_off_now_title">Світло вимкнуть зараз</string>
     <string name="reminder_off_now_text_until">Повернуть о %1$s</string>
-    <string name="reminder_on_now_title">Світло повернуть зараз</string>
     <string name="reminder_on_now_text_until">Далі вимкнуть о %1$s</string>
     <string name="reminder_now_text_unknown">Наступну зміну поки невідомо</string>
     <string name="minutes_short">%1$d хв</string>
@@ -180,4 +174,61 @@
     <string name="remind_none">Вимкнено</string>
     <string name="dialog_done">Готово</string>
     <string name="update_download_failed">Не вдалося завантажити оновлення</string>
+    <string name="lead_in_60">через годину</string>
+    <string name="lead_in_30">через 30 хвилин</string>
+    <string name="lead_in_15">через 15 хвилин</string>
+    <string name="lead_in_other">через %1$s</string>
+    <string name="reminder_off_title">Відключення світла %1$s</string>
+    <string name="reminder_on_title">Повернення світла %1$s</string>
+    <string name="reminder_off_text">Світло вимкнуть о %1$s</string>
+    <string name="reminder_off_text_until">Світло вимкнуть о %1$s, повернуть о %2$s</string>
+    <string name="reminder_on_text">Світло повернуть о %1$s</string>
+    <string name="reminder_on_text_until">Світло повернуть о %1$s, далі вимкнуть о %2$s</string>
+    <string name="reminder_off_now_title">Відключення світла зараз</string>
+    <string name="reminder_on_now_title">Повернення світла зараз</string>
+    <string name="soft_title">Жартівливі сповіщення</string>
+    <string name="soft_desc">М\'які й веселі тексти нагадувань: навіть погані новини з позитивом. Вимкнено — звичайні короткі тексти.</string>
+    <string name="soft_off_then">Повернеться о %1$s.</string>
+    <string name="soft_on_then">Далі пауза о %1$s.</string>
+    <string name="soft_unknown">Коли буде наступна зміна — поки невідомо, але все буде добре 😉</string>
+    <string-array name="soft_off_lead_t">
+        <item>Кінець світла %1$s ⚡</item>
+        <item>Світло піде перепочити %1$s</item>
+        <item>Світло піде у відпустку %1$s 🏖️</item>
+    </string-array>
+    <string-array name="soft_off_lead_b">
+        <item>О %1$s світло піде перепочити. Саме час зарядити гаджети 🔋</item>
+        <item>О %1$s світло вимкнуть — чудовий привід для свічок і настолок 🕯️</item>
+        <item>О %1$s стане тихо й затишно. Зарядіть, що можна 😉</item>
+    </string-array>
+    <string-array name="soft_on_lead_t">
+        <item>Світло в кінці тунелю вже %1$s ✨</item>
+        <item>Світло повертається %1$s 🎉</item>
+        <item>Потерпіть трохи: світло повернеться %1$s</item>
+    </string-array>
+    <string-array name="soft_on_lead_b">
+        <item>О %1$s світло повернеться. Ви молодці, що трималися 💪</item>
+        <item>О %1$s знову буде світло — чайник уже сумує за вами ☕</item>
+        <item>О %1$s світло вже буде вдома 🏠</item>
+    </string-array>
+    <string-array name="soft_off_now_t">
+        <item>Світло пішло перепочити 🌙</item>
+        <item>Дякуємо за світло, до зустрічі згодом!</item>
+        <item>Починається затишна пауза 🕯️</item>
+    </string-array>
+    <string-array name="soft_off_now_b">
+        <item>Повернеться о %1$s. Бережіть заряд!</item>
+        <item>Знову зустрінемось о %1$s 👋</item>
+        <item>Ось і пауза до %1$s — час для чогось неспішного</item>
+    </string-array>
+    <string-array name="soft_on_now_t">
+        <item>Ура, світло повернулось! 🎉</item>
+        <item>Світло з нами! 💡</item>
+        <item>Є світло! Можна видихнути 😌</item>
+    </string-array>
+    <string-array name="soft_on_now_b">
+        <item>Наступна пауза о %1$s, а поки насолоджуйтесь</item>
+        <item>Далі відпочиватиме о %1$s — користуйтесь із розумом</item>
+        <item>Побудемо при світлі до %1$s ✨</item>
+    </string-array>
 </resources>

@@ -99,38 +99,48 @@ object Notifier {
     private fun slotOf(ctx: Context, place: Place): Int =
         Prefs.places(ctx).indexOfFirst { it.id == place.id }.coerceAtLeast(0) % 20
 
-    /** One reminder: "power goes off at 18:00 (in 15 min)" or, at the moment itself, "power is off". */
+    /**
+     * One reminder. The title says it at once: "Power off in an hour", "Power back in 30 minutes", or at the
+     * moment itself "Power off now". With playful notifications on, the same facts come in a cheerful wording
+     * (one of a few variants, always the same one for the same reminder).
+     */
     fun reminder(ctx: Context, place: Place, r: Reminder, canSkip: Boolean = false) {
         val at = ScheduleLogic.hm(r.change.at)
         val next = r.followedBy?.let { ScheduleLogic.hm(it.at) }
+        val changeMs = r.change.at.atZone(ScheduleLogic.ZONE).toInstant().toEpochMilli()
+        val soft = Prefs.load(ctx).softNotifications
+        val lead = if (r.leadMinutes > 0) leadIn(ctx, r.leadMinutes) else ""
+        val toOn = r.change.toOn
         val title: String
         val text: String
-        if (r.leadMinutes > 0) {
-            val lead = leadText(ctx, r.leadMinutes)
-            if (r.change.toOn) {
-                title = ctx.getString(R.string.reminder_on_title)
-                text = ctx.getString(R.string.reminder_on_text, at, lead)
+        if (soft) {
+            val variant = Math.floorMod((changeMs / 60_000L + r.leadMinutes).hashCode(), 3)
+            fun pick(array: Int) = ctx.resources.getStringArray(array)[variant]
+            if (r.leadMinutes > 0) {
+                title = pick(if (toOn) R.array.soft_on_lead_t else R.array.soft_off_lead_t).format(lead)
+                val body = pick(if (toOn) R.array.soft_on_lead_b else R.array.soft_off_lead_b).format(at)
+                text = if (next != null) body + " " + ctx.getString(if (toOn) R.string.soft_on_then else R.string.soft_off_then, next) else body
             } else {
-                title = ctx.getString(R.string.reminder_off_title)
-                text = ctx.getString(R.string.reminder_off_text, at, lead)
+                title = pick(if (toOn) R.array.soft_on_now_t else R.array.soft_off_now_t)
+                text = if (next != null) pick(if (toOn) R.array.soft_on_now_b else R.array.soft_off_now_b).format(next)
+                else ctx.getString(R.string.soft_unknown)
             }
-        } else if (r.change.toOn) {
-            title = ctx.getString(R.string.reminder_on_now_title)
+        } else if (r.leadMinutes > 0) {
+            title = ctx.getString(if (toOn) R.string.reminder_on_title else R.string.reminder_off_title, lead)
             text = if (next != null) {
-                ctx.getString(R.string.reminder_on_now_text_until, next)
+                ctx.getString(if (toOn) R.string.reminder_on_text_until else R.string.reminder_off_text_until, at, next)
             } else {
-                ctx.getString(R.string.reminder_now_text_unknown)
+                ctx.getString(if (toOn) R.string.reminder_on_text else R.string.reminder_off_text, at)
             }
         } else {
-            title = ctx.getString(R.string.reminder_off_now_title)
+            title = ctx.getString(if (toOn) R.string.reminder_on_now_title else R.string.reminder_off_now_title)
             text = if (next != null) {
-                ctx.getString(R.string.reminder_off_now_text_until, next)
+                ctx.getString(if (toOn) R.string.reminder_on_now_text_until else R.string.reminder_off_now_text_until, next)
             } else {
                 ctx.getString(R.string.reminder_now_text_unknown)
             }
         }
         // Reminders for the same change share an id, so a later one replaces an earlier one.
-        val changeMs = r.change.at.atZone(ScheduleLogic.ZONE).toInstant().toEpochMilli()
         post(ctx, CH_REMINDERS, reminderId(r.change.at), title, text, place) { builder ->
             if (canSkip) {
                 val skip = Intent(ctx, SkipReminderReceiver::class.java)
@@ -144,6 +154,14 @@ object Notifier {
                 )
             }
         }
+    }
+
+    /** "in an hour", "in 30 minutes" - what follows "Power off" in the title. */
+    private fun leadIn(ctx: Context, minutes: Int): String = when (minutes) {
+        60 -> ctx.getString(R.string.lead_in_60)
+        30 -> ctx.getString(R.string.lead_in_30)
+        15 -> ctx.getString(R.string.lead_in_15)
+        else -> ctx.getString(R.string.lead_in_other, leadText(ctx, minutes))
     }
 
     private fun reminderId(change: LocalDateTime): Int =

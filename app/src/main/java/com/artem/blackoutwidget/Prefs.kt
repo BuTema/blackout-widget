@@ -32,6 +32,8 @@ data class Settings(
     val parallelEmergency: Boolean = false,
     /** 0 = the widget shows the current day; 6, 8, 12, 16 or 24 = the next that many hours, starting now. */
     val windowHours: Int = 0,
+    /** Cheerful reminder texts, with a smile even for bad news. */
+    val softNotifications: Boolean = false,
 ) {
     fun reminderOptions(): NotifyOptions {
         fun leads(l60: Boolean, l30: Boolean, l15: Boolean) =
@@ -96,6 +98,7 @@ object Prefs {
             onAtChange = p.flag("onAtChange", "atChange", "remindOn"),
             parallelEmergency = p.getBoolean("parallelEmergency", d.parallelEmergency),
             windowHours = p.getInt("windowHours", d.windowHours),
+            softNotifications = p.getBoolean("softNotifications", d.softNotifications),
         )
     }
 
@@ -131,6 +134,7 @@ object Prefs {
 
     fun saveNotify(ctx: Context, s: Settings) {
         sp(ctx).edit()
+            .putBoolean("softNotifications", s.softNotifications)
             .putBoolean("notifyChanged", s.notifyChanged)
             .putBoolean("notifyTomorrow", s.notifyTomorrow)
             .putBoolean("offLead60", s.offLead60)

@@ -67,13 +67,7 @@
     <string name="notif_changed_title">Schedule for %1$s changed</string>
     <string name="notif_off_ranges">Will go off: %1$s</string>
     <string name="notif_no_outages">No outages planned</string>
-    <string name="reminder_off_title">Power will go off soon</string>
-    <string name="reminder_off_text">Power will go off at %1$s (in %2$s)</string>
-    <string name="reminder_on_title">Power will return soon</string>
-    <string name="reminder_on_text">Power will return at %1$s (in %2$s)</string>
-    <string name="reminder_off_now_title">Power goes off now</string>
     <string name="reminder_off_now_text_until">Will return at %1$s</string>
-    <string name="reminder_on_now_title">Power returns now</string>
     <string name="reminder_on_now_text_until">Next off at %1$s</string>
     <string name="reminder_now_text_unknown">Next change is not known yet</string>
     <string name="minutes_short">%1$d min</string>
@@ -184,4 +178,61 @@
     <string name="remind_none">Off</string>
     <string name="dialog_done">Done</string>
     <string name="update_download_failed">Could not download the update</string>
+    <string name="lead_in_60">in an hour</string>
+    <string name="lead_in_30">in 30 minutes</string>
+    <string name="lead_in_15">in 15 minutes</string>
+    <string name="lead_in_other">in %1$s</string>
+    <string name="reminder_off_title">Power off %1$s</string>
+    <string name="reminder_on_title">Power back %1$s</string>
+    <string name="reminder_off_text">Power goes off at %1$s</string>
+    <string name="reminder_off_text_until">Power goes off at %1$s and returns at %2$s</string>
+    <string name="reminder_on_text">Power returns at %1$s</string>
+    <string name="reminder_on_text_until">Power returns at %1$s, next off at %2$s</string>
+    <string name="reminder_off_now_title">Power off now</string>
+    <string name="reminder_on_now_title">Power back now</string>
+    <string name="soft_title">Playful notifications</string>
+    <string name="soft_desc">Soft, cheerful reminder texts: even bad news with a smile. Off: plain short texts.</string>
+    <string name="soft_off_then">It will be back at %1$s.</string>
+    <string name="soft_on_then">Next break at %1$s.</string>
+    <string name="soft_unknown">The next change is not known yet, but all will be well 😉</string>
+    <string-array name="soft_off_lead_t">
+        <item>The end of power %1$s ⚡</item>
+        <item>Power is going for a rest %1$s</item>
+        <item>Power is off on holiday %1$s 🏖️</item>
+    </string-array>
+    <string-array name="soft_off_lead_b">
+        <item>At %1$s the power takes a break. Perfect time to charge your gadgets 🔋</item>
+        <item>At %1$s the power goes off: a great excuse for candles and board games 🕯️</item>
+        <item>At %1$s it gets quiet and cosy. Charge what you can 😉</item>
+    </string-array>
+    <string-array name="soft_on_lead_t">
+        <item>The light at the end of the tunnel is %1$s ✨</item>
+        <item>Power is coming back %1$s 🎉</item>
+        <item>Hang in there: power returns %1$s</item>
+    </string-array>
+    <string-array name="soft_on_lead_b">
+        <item>At %1$s the power returns. Well done for holding on 💪</item>
+        <item>At %1$s there is power again: the kettle misses you ☕</item>
+        <item>At %1$s the power will be back home 🏠</item>
+    </string-array>
+    <string-array name="soft_off_now_t">
+        <item>Power has gone for a rest 🌙</item>
+        <item>Thanks for the power, see you soon!</item>
+        <item>A cosy pause begins 🕯️</item>
+    </string-array>
+    <string-array name="soft_off_now_b">
+        <item>Back at %1$s. Mind your battery!</item>
+        <item>See you again at %1$s 👋</item>
+        <item>A pause until %1$s: time for something unhurried</item>
+    </string-array>
+    <string-array name="soft_on_now_t">
+        <item>Hooray, power is back! 🎉</item>
+        <item>Power is with us! 💡</item>
+        <item>There is power! You can breathe out 😌</item>
+    </string-array>
+    <string-array name="soft_on_now_b">
+        <item>Next break at %1$s, until then enjoy it</item>
+        <item>It rests again at %1$s: use it wisely</item>
+        <item>We have power until %1$s ✨</item>
+    </string-array>
 </resources>

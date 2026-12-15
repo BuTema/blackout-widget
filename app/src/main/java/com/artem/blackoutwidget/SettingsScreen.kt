@@ -82,6 +82,7 @@ fun SettingsScreen(onBack: () -> Unit) {
     var onAtChange by remember { mutableStateOf(initial.onAtChange) }
     var parallelEmergency by remember { mutableStateOf(initial.parallelEmergency) }
     var windowHours by remember { mutableStateOf(initial.windowHours) }
+    var softNotifications by remember { mutableStateOf(initial.softNotifications) }
     var testMessage by remember { mutableStateOf<String?>(null) }
     // Bumped when the permission dialog closes, so the "blocked" notice is re-evaluated.
     var permissionTick by remember { mutableIntStateOf(0) }
@@ -102,6 +103,7 @@ fun SettingsScreen(onBack: () -> Unit) {
         onAtChange = onAtChange,
         parallelEmergency = parallelEmergency,
         windowHours = windowHours,
+        softNotifications = softNotifications,
     )
 
     fun repaint() {
@@ -231,6 +233,16 @@ fun SettingsScreen(onBack: () -> Unit) {
                 onLead30 = { onLead30 = it; notifyOptionChanged(it) },
                 onLead15 = { onLead15 = it; notifyOptionChanged(it) },
                 onAtChange = { onAtChange = it; notifyOptionChanged(it) },
+            )
+
+            SwitchRow(stringResource(R.string.soft_title), softNotifications) {
+                softNotifications = it
+                notifyOptionChanged(false)
+            }
+            Text(
+                stringResource(R.string.soft_desc),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
 
             // permissionTick is read so this is re-evaluated after the permission dialog closes.

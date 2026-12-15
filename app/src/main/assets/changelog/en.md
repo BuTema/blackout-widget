@@ -1,4 +1,7 @@
 ## next
+- Reminder notifications now lead with the point: 'Power off in an hour', 'Power back in 30 minutes'.
+- New 'Playful notifications' switch (Settings → Notifications): cheerful, gentle texts, even bad news with a smile: 'The light at the end of the tunnel is in 30 minutes'. Off by default.
+## 1.0.51
 - Reminders in Settings are more compact: two rows (power off, power returning) with the current value; the checkboxes open in a popup.
 - Updating: the check and install buttons lock while a check or a download runs; a progress bar shows the download.
 ## 1.0.50
