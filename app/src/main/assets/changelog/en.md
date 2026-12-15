@@ -1,4 +1,6 @@
 ## next
+- A heart left of the gear on the home screen: 'Thank the developer' with a PUMB moneybox link and QR code. GitHub version only.
+## 1.0.53
 - Playful notifications now draw from a large pool of texts (7 titles and 7 bodies for each situation), never repeating back to back. Regular notifications keep one fixed wording.
 ## 1.0.52
 - Reminder notifications now lead with the point: 'Power off in an hour', 'Power back in 30 minutes'.

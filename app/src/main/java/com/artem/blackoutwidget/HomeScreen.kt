@@ -195,6 +195,7 @@ fun HomeScreen(onOpenPlace: (String) -> Unit, onAddPlace: () -> Unit, onOpenSett
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier.weight(1f),
                 )
+                DonateButton()
                 IconButton(onClick = onOpenSettings) {
                     Icon(painterResource(R.drawable.ic_settings), contentDescription = stringResource(R.string.settings))
                 }
