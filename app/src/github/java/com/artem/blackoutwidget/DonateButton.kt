@@ -67,7 +67,7 @@ fun DonateButton() {
                 ) {
                     Text(stringResource(R.string.donate_text), style = MaterialTheme.typography.bodyMedium)
                     DonateMethod(stringResource(R.string.donate_mono), R.drawable.donate_qr_mono, MONO_LINK)
-                    DonateMethod(stringResource(R.string.donate_pumb), R.drawable.donate_qr, PUMB_LINK)
+                    DonateMethod(stringResource(R.string.donate_pumb), R.drawable.donate_qr, PUMB_LINK, hint = stringResource(R.string.donate_pumb_hint))
                 }
             },
             confirmButton = { TextButton(onClick = { open = false }) { Text(stringResource(R.string.donate_close)) } },
@@ -77,7 +77,7 @@ fun DonateButton() {
 
 /** One way to donate: its name, the QR code, a button that opens the link, and the link itself. */
 @Composable
-private fun DonateMethod(name: String, qr: Int, link: String) {
+private fun DonateMethod(name: String, qr: Int, link: String, hint: String? = null) {
     val ctx = LocalContext.current
     Column(
         modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
@@ -85,6 +85,7 @@ private fun DonateMethod(name: String, qr: Int, link: String) {
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Text(name, style = MaterialTheme.typography.titleSmall)
+        if (hint != null) Text(hint, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         // The code is a small picture: scaled without smoothing so its squares stay sharp.
         Image(
             bitmap = ImageBitmap.imageResource(qr),

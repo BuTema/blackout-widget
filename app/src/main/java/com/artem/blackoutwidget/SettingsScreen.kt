@@ -337,10 +337,13 @@ fun SettingsScreen(onBack: () -> Unit) {
 
         // ---- About: version and the update check ----
         SectionCard(stringResource(R.string.settings_about_card)) {
-            Text(stringResource(R.string.version_label, BuildConfig.VERSION_NAME + " (" + BuildConfig.COMMIT + ")"))
             var showChanges by remember { mutableStateOf(false) }
-            OutlinedButton(modifier = Modifier.fillMaxWidth(), onClick = { showChanges = true }) {
-                Text(stringResource(R.string.whats_new_title))
+            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    stringResource(R.string.version_label, BuildConfig.VERSION_NAME + " (" + BuildConfig.COMMIT + ")"),
+                    modifier = Modifier.weight(1f),
+                )
+                TextButton(onClick = { showChanges = true }) { Text(stringResource(R.string.whats_new_title)) }
             }
             if (showChanges) {
                 val changes = remember { Changelog.recent(ctx) }

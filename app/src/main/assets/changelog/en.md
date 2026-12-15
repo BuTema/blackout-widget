@@ -1,4 +1,6 @@
 ## next
+- In Settings the 'What's new' button sits next to the version number, and 'Check for updates' is the only full-width button. The thank-you window notes that PUMB needs its app.
+## 1.0.56
 - Monobank jar added for thanking the developer.
 ## 1.0.55
 - Added a way to thank the developer.
