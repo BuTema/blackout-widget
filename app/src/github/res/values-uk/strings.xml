@@ -2,6 +2,7 @@
 <resources>
     <string name="donate_title">Подякувати розробнику</string>
     <string name="donate_text">Застосунок безкоштовний і без реклами. Якщо він став у пригоді, можна підтримати розробника — це зовсім необов\'язково. Дякую!</string>
+    <string name="donate_mono">Банка Monobank</string>
     <string name="donate_pumb">Скарбничка ПУМБ</string>
     <string name="donate_open">Відкрити посилання</string>
     <string name="donate_close">Закрити</string>

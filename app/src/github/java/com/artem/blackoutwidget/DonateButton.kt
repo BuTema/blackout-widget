@@ -38,15 +38,15 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 
+private const val MONO_LINK = "https://send.monobank.ua/4YvDb3PQVr"
 private const val PUMB_LINK = "https://mobile-app.pumb.ua/1mIjO"
 
 /**
- * "Thank the developer": a heart in the header that opens a window with the link and its QR code. It exists only in
- * the build installed from GitHub; the Google Play build has no donation links.
+ * "Thank the developer": a heart in the header that opens a window with the ways to do it, each with a link and its
+ * QR code. It exists only in the build installed from GitHub; the Google Play build has no donation links.
  */
 @Composable
 fun DonateButton() {
-    val ctx = LocalContext.current
     var open by remember { mutableStateOf(false) }
     IconButton(onClick = { open = true }) {
         Icon(
@@ -66,37 +66,50 @@ fun DonateButton() {
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     Text(stringResource(R.string.donate_text), style = MaterialTheme.typography.bodyMedium)
-                    Text(stringResource(R.string.donate_pumb), style = MaterialTheme.typography.titleSmall)
-                    // The code is a small picture: scaled without smoothing so its squares stay sharp.
-                    Image(
-                        bitmap = ImageBitmap.imageResource(R.drawable.donate_qr),
-                        contentDescription = stringResource(R.string.donate_pumb),
-                        filterQuality = FilterQuality.None,
-                        modifier = Modifier
-                            .size(200.dp)
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(Color.White),
-                    )
-                    Button(
-                        modifier = Modifier.fillMaxWidth(),
-                        onClick = {
-                            try {
-                                ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(PUMB_LINK)))
-                            } catch (e: ActivityNotFoundException) {
-                                // no browser installed
-                            }
-                        },
-                    ) { Text(stringResource(R.string.donate_open)) }
-                    Text(
-                        PUMB_LINK,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.padding(top = 2.dp),
-                    )
+                    DonateMethod(stringResource(R.string.donate_mono), R.drawable.donate_qr_mono, MONO_LINK)
+                    DonateMethod(stringResource(R.string.donate_pumb), R.drawable.donate_qr, PUMB_LINK)
                 }
             },
             confirmButton = { TextButton(onClick = { open = false }) { Text(stringResource(R.string.donate_close)) } },
+        )
+    }
+}
+
+/** One way to donate: its name, the QR code, a button that opens the link, and the link itself. */
+@Composable
+private fun DonateMethod(name: String, qr: Int, link: String) {
+    val ctx = LocalContext.current
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(name, style = MaterialTheme.typography.titleSmall)
+        // The code is a small picture: scaled without smoothing so its squares stay sharp.
+        Image(
+            bitmap = ImageBitmap.imageResource(qr),
+            contentDescription = name,
+            filterQuality = FilterQuality.None,
+            modifier = Modifier
+                .size(200.dp)
+                .clip(RoundedCornerShape(8.dp))
+                .background(Color.White),
+        )
+        Button(
+            modifier = Modifier.fillMaxWidth(),
+            onClick = {
+                try {
+                    ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(link)))
+                } catch (e: ActivityNotFoundException) {
+                    // no browser installed
+                }
+            },
+        ) { Text(stringResource(R.string.donate_open)) }
+        Text(
+            link,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
         )
     }
 }
