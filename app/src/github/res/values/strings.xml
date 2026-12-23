@@ -3,8 +3,6 @@
     <string name="donate_title">Thank the developer</string>
     <string name="donate_text">The app is free and has no ads. If it has been useful, you can support the developer - it is entirely optional. Thank you!</string>
     <string name="donate_mono">Monobank jar</string>
-    <string name="donate_pumb">PUMB moneybox</string>
-    <string name="donate_pumb_hint">requires the PUMB app</string>
     <string name="donate_open">Open the link</string>
     <string name="donate_close">Close</string>
 </resources>

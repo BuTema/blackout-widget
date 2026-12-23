@@ -39,7 +39,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 
 private const val MONO_LINK = "https://send.monobank.ua/4YvDb3PQVr"
-private const val PUMB_LINK = "https://mobile-app.pumb.ua/1mIjO"
 
 /**
  * "Thank the developer": a heart in the header that opens a window with the ways to do it, each with a link and its
@@ -67,7 +66,6 @@ fun DonateButton() {
                 ) {
                     Text(stringResource(R.string.donate_text), style = MaterialTheme.typography.bodyMedium)
                     DonateMethod(stringResource(R.string.donate_mono), R.drawable.donate_qr_mono, MONO_LINK)
-                    DonateMethod(stringResource(R.string.donate_pumb), R.drawable.donate_qr, PUMB_LINK, hint = stringResource(R.string.donate_pumb_hint))
                 }
             },
             confirmButton = { TextButton(onClick = { open = false }) { Text(stringResource(R.string.donate_close)) } },
